@@ -222,7 +222,7 @@ test('MPGBuilder → 信用卡記憶卡號（withCreditRemember）', function ()
         ->onPreparedOptions(function (Options $options) {
             $tradeInfo = $options->toArray()['TradeInfo'];
             expect($tradeInfo)->toHaveKey('TokenTerm', 'john@example.com');
-            expect($tradeInfo)->toHaveKey('TokenTermDemand', 1);
+            expect($tradeInfo)->not->toHaveKey('TokenTermDemand'); // 藍新預設為 1
         })
         ->submit();
 });

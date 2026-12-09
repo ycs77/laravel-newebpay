@@ -52,7 +52,6 @@ test('MPG 金流 → 進階功能', function () {
         'EmailModify' => 0,
         'OrderComment' => '這是訂單備註',
         'TokenTerm' => 'john@example.com',
-        'TokenTermDemand' => 1,
         'CVSCOM' => 3,
         'LgsType' => 'C2C',
         'CREDIT' => 1,

@@ -12,4 +12,7 @@ enum CreditRememberDemand: int
 
     /** 必填背面末三碼 */
     case CVC = 3;
+
+    /** 信用卡到期日與安全碼皆非必填 */
+    case OPTIONAL = 4;
 }
