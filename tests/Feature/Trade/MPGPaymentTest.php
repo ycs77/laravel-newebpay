@@ -57,6 +57,7 @@ test('MPG 金流 → 進階功能', function () {
         'CREDIT' => 1,
         'CreditRed' => 1,
         'VACC' => 1,
+        'APPLEPAY' => 1,
         'ANDROIDPAY' => 1,
         'SAMSUNGPAY' => 1,
         'LINEPAY' => 1,
@@ -82,6 +83,7 @@ test('MPG 金流 → 進階功能', function () {
         ->withOrderComment('這是訂單備註')
         ->withCredit(red: true)
         ->withAtmTransfer()
+        ->withApplePay()
         ->withGooglePay()
         ->withSamsungPay()
         ->withLinePay()

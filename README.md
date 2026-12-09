@@ -282,11 +282,12 @@ NewebPay::payment()
 
 #### 行動支付
 
-啟用行動支付功能，支援 Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay，可依需要啟用其中一種或多種：
+啟用行動支付功能，支援 Apple Pay、Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay，可依需要啟用其中一種或多種：
 
 ```php
 NewebPay::payment()
     ...
+    ->withApplePay()        // Apple Pay
     ->withGooglePay()       // Google Pay
     ->withSamsungPay()      // Samsung Pay
     ->withLinePay()         // LINE Pay
@@ -394,7 +395,7 @@ NewebPay::payment()
 
 依付款方式不同，藍新金流會用兩種方式回傳交易結果：
 
-- **即時支付**（可直接在 MPG 頁面完成支付）：信用卡、Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay、國民旅遊卡等。
+- **即時支付**（可直接在 MPG 頁面完成支付）：信用卡、Apple Pay、Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay、國民旅遊卡等。
 - **非即時支付**（需至超商或實體 ATM 完成支付）：WebATM、ATM 轉帳、超商代碼、超商條碼、超商取貨付款、ezPay 等。
 
 如果只啟用了即時支付的付款方式，則只需要設定 callback；如果只啟用了非即時支付的付款方式，則只需要設定 notify。

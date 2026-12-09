@@ -330,6 +330,16 @@ final class MPGBuilder extends Builder
     }
 
     /**
+     * Apple Pay
+     */
+    public function withApplePay(bool $enabled = true): self
+    {
+        $this->options->applePay = $enabled;
+
+        return $this;
+    }
+
+    /**
      * Google Pay
      */
     public function withGooglePay(bool $enabled = true): self

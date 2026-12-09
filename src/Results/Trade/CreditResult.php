@@ -14,6 +14,7 @@ class CreditResult extends Result
         'CREDIT' => '台灣發卡機構核發之信用卡',
         'FOREIGN' => '國外發卡機構核發之卡',
         'UNIONPAY' => '銀聯卡',
+        'APPLEPAY' => 'ApplePay',
         'GOOGLEPAY' => 'GooglePay',
         'SAMSUNGPAY' => 'SamsungPay',
         'DCC' => '動態貨幣轉換',
@@ -176,6 +177,7 @@ class CreditResult extends Result
      * * **CREDIT**: 台灣發卡機構核發之信用卡
      * * **FOREIGN**: 國外發卡機構核發之卡
      * * **UNIONPAY**: 銀聯卡
+     * * **APPLEPAY**: ApplePay
      * * **GOOGLEPAY**: GooglePay
      * * **SAMSUNGPAY**: SamsungPay
      * * **DCC**: 動態貨幣轉換 (註：僅支援台新銀行一次付清之代收商店。)

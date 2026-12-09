@@ -64,6 +64,8 @@ final class MPGOptions extends Options
 
     public ?string $nationalTravelCardEndDate = null;
 
+    public bool $applePay = false;
+
     public bool $googlePay = false;
 
     public bool $samsungPay = false;
@@ -165,6 +167,9 @@ final class MPGOptions extends Options
         }
 
         // 其他支付方式
+        if ($this->applePay) {
+            $tradeData['APPLEPAY'] = 1;
+        }
         if ($this->googlePay) {
             $tradeData['ANDROIDPAY'] = 1;
         }

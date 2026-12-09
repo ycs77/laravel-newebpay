@@ -224,6 +224,17 @@ test('MPGBuilder → 啟用國民旅遊卡（withNationalTravelCard）', functio
         ->submit();
 });
 
+test('MPGBuilder → 啟用 Apple Pay（withApplePay）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withApplePay()
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('APPLEPAY', 1);
+        })
+        ->submit();
+});
+
 test('MPGBuilder → 啟用 Google Pay（withGooglePay）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)
