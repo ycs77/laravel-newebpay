@@ -2,8 +2,7 @@
 
 namespace Ycs77\NewebPay\Builders\Trade;
 
-use Carbon\Carbon;
-use DateTime;
+use DateTimeInterface;
 use Illuminate\Http\Response;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
@@ -122,15 +121,34 @@ final class MPGBuilder extends Builder
     /**
      * 繳費有效期限
      *
-     * 僅適用於非即時支付
+     * 僅適用於非即時支付 (超商代碼、超商條碼、超商取貨付款、以及 ATM)。
      *
      * 預設值為 7 天，上限為 180 天。
+     *
+     * 可輸入天數或日期字串。
      */
-    public function withExpireDays(int|DateTime $days): self
+    public function withExpireDate(int|string|DateTimeInterface $date): self
     {
-        $this->options->expireDate = $days instanceof DateTime
-            ? $days->format('Ymd')
-            : Carbon::now()->addDays($days)->format('Ymd');
+        $this->options->expireDate = $date;
+
+        return $this;
+    }
+
+    /**
+     * 繳費截止時間
+     *
+     * 僅適用於超商代碼繳費、凱基銀行 (ATM)，搭配繳費有效期限使用。
+     *
+     * 預設值為 23:59:59。
+     *
+     * 可輸入分鐘數、時間字串 (H:i:s)。
+     *
+     * - 超商代碼繳費須保留至少 1 小時，避免付款人來不及於期限內付款。
+     * - 凱基銀行 (ATM) 須保留至少 5 分鐘。
+     */
+    public function withExpireTime(int|string|DateTimeInterface $time): self
+    {
+        $this->options->expireTime = $time;
 
         return $this;
     }

@@ -359,17 +359,61 @@ NewebPay::payment()
     ->submit();
 ```
 
-#### 交易限制
+#### 交易秒數限制
 
-設定交易的秒數限制和截止天數：
+設定交易的秒數限制：
 
 ```php
 NewebPay::payment()
     ...
     ->withTradeLimit(900)  // 交易秒數限制 (60~900 秒)
-    ->withExpireDays(14)   // 交易截止日 (天數，最多 180 天)
     ->submit();
 ```
+
+#### 繳費有效期限
+
+設定繳費有效期限，僅適用於非即時支付 (超商代碼、超商條碼、超商取貨付款、以及 ATM)，最多 180 天：
+
+```php
+NewebPay::payment()
+    ...
+    ->withExpireDate(14)            // 繳費有效期限 (天數)
+    ->withExpireDate('2026-01-01')  // 繳費有效期限 (日期字串)
+    ->submit();
+```
+
+設定繳費截止時間，僅適用於超商代碼繳費、凱基銀行 (ATM)，比如可以設定為 60 分鐘截止：
+
+```php
+NewebPay::payment()
+    ...
+    ->withExpireTime(60)  // 繳費截止時間 (分鐘數)
+    ->submit();
+```
+
+如果設定為分鐘數，則會自動計算出截止時間，並處理跨日的情況，因此繳費有效期限也只能設定為天數。比如這裡設定繳費截止為 2 天再加 60 分鐘：
+
+```php
+NewebPay::payment()
+    ...
+    ->withExpireDate(2)
+    ->withExpireTime(60)
+    ->submit();
+```
+
+也可以直接設定為時間字串：
+
+```php
+NewebPay::payment()
+    ...
+    ->withExpireTime('18:30:00')  // 繳費截止時間 (時間字串)
+    ->submit();
+```
+
+未設定截止時間時，預設為 `23:59:59`。
+
+- 超商代碼繳費須保留至少 1 小時，避免付款人來不及於期限內付款。
+- 凱基銀行 (ATM) 須保留至少 5 分鐘。
 
 #### 其他付款選項
 
@@ -658,7 +702,8 @@ $result->amount()       // 交易金額：120
 $result->tradeNo()      // 藍新金流交易序號：'23061500000000000'
 $result->orderNo()      // 商店訂單編號：'1686763446'
 $result->paymentType()  // 付款方式：PaymentType::BARCODE
-$result->expireTime()   // 繳費截止日期：Carbon 實例
+$result->expireDate()   // 繳費截止日期：Carbon 實例
+$result->expireTime()   // 繳費截止時間：Carbon 實例
 ```
 
 取得 WEBATM、ATM 的詳細資訊：

@@ -89,6 +89,69 @@ test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', funct
     expect($response)->toBeInstanceOf(Response::class);
 });
 
+test('MPGBuilder → 設定繳費有效期限（withExpireDate）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withExpireDate(14)
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('ExpireDate', '20250115');
+            expect($tradeInfo)->not->toHaveKey('ExpireTime');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → 設定繳費有效期限字串（withExpireDate）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withExpireDate('2025-02-01')
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('ExpireDate', '20250201');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → 設定繳費截止時間跨日（withExpireTime）', function () {
+    Carbon::setTestNow('2025-01-01 23:50:00');
+
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withExpireTime(30)
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('ExpireDate', '20250102');
+            expect($tradeInfo)->toHaveKey('ExpireTime', '002000');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → 設定繳費有效期限與截止時間（withExpireDate + withExpireTime）', function () {
+    Carbon::setTestNow('2025-01-01 10:25:30');
+
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withExpireDate(14)
+        ->withExpireTime(30)
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('ExpireDate', '20250115');
+            expect($tradeInfo)->toHaveKey('ExpireTime', '105530');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → 設定繳費截止時間字串（withExpireTime）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withExpireTime('18:30:00')
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('ExpireTime', '183000');
+        })
+        ->submit();
+});
+
 test('MPGBuilder → 啟用信用卡（withCredit）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)

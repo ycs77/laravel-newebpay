@@ -3,6 +3,7 @@
 namespace Ycs77\NewebPay\Options\Trade;
 
 use Carbon\Carbon;
+use DateTimeInterface;
 use Ycs77\NewebPay\Enums\Bank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
@@ -28,7 +29,9 @@ final class MPGOptions extends Options
 
     public ?int $tradeLimit = null;
 
-    public ?string $expireDate = null;
+    public int|string|DateTimeInterface|null $expireDate = null;
+
+    public int|string|DateTimeInterface|null $expireTime = null;
 
     public ?string $returnURL = null;
 
@@ -114,7 +117,6 @@ final class MPGOptions extends Options
             'Amt' => $this->amount,
             'ItemDesc' => $this->itemDescription,
             'TradeLimit' => $this->tradeLimit,
-            'ExpireDate' => $this->expireDate,
             'ReturnURL' => $this->returnURL,
             'NotifyURL' => $this->notifyURL,
             'CustomerURL' => $this->customerURL,
@@ -127,6 +129,30 @@ final class MPGOptions extends Options
             'CVSCOM' => $this->cvscom?->value,
             'LgsType' => $this->lgsType?->value,
         ];
+
+        // 繳費有效期限
+        if (is_int($this->expireDate) || is_int($this->expireTime)) {
+            $date = Carbon::now()
+                ->addDays($this->expireDate ?? 0)
+                ->addMinutes($this->expireTime ?? 0);
+
+            $tradeData['ExpireDate'] = $date->format('Ymd');
+
+            if (is_int($this->expireTime)) {
+                $tradeData['ExpireTime'] = $date->format('His');
+            }
+        } else {
+            if ($this->expireDate) {
+                $tradeData['ExpireDate'] = $this->expireDate instanceof DateTimeInterface
+                    ? $this->expireDate->format('Ymd')
+                    : Carbon::parse($this->expireDate)->format('Ymd');
+            }
+            if ($this->expireTime) {
+                $tradeData['ExpireTime'] = $this->expireTime instanceof DateTimeInterface
+                    ? $this->expireTime->format('His')
+                    : Carbon::createFromFormat('H:i:s', $this->expireTime)->format('His');
+            }
+        }
 
         // 銀行相關支付方式
         if ($this->credit) {

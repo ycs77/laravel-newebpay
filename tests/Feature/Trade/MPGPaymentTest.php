@@ -43,6 +43,7 @@ test('MPG 金流 → 進階功能', function () {
         'ItemDesc' => '測試商品',
         'TradeLimit' => 900,
         'ExpireDate' => '20200115',
+        'ExpireTime' => '003000',
         'ReturnURL' => 'https://example.com/return',
         'NotifyURL' => 'https://example.com/notify',
         'CustomerURL' => 'https://example.com/customer',
@@ -73,7 +74,8 @@ test('MPG 金流 → 進階功能', function () {
         ->withAmount(1050)
         ->withItemDescription('測試商品')
         ->withTradeLimit(900)
-        ->withExpireDays(14)
+        ->withExpireDate(14)
+        ->withExpireTime(30)
         ->withReturnUrl('https://example.com/return')
         ->withNotifyUrl('https://example.com/notify')
         ->withCustomerUrl('https://example.com/customer')
@@ -91,7 +93,7 @@ test('MPG 金流 → 進階功能', function () {
         ->withLogisticsPayment(CVSCOM::NOT_PAY_AND_PAY)
         ->withLogisticsType(LgsType::C2C)
         ->onPreparedOptions(function (Options $options) use ($expectedTradeData) {
-            expect($options->toArray()['TradeInfo'])->toBe($expectedTradeData);
+            expect($options->toArray()['TradeInfo'])->toEqual($expectedTradeData);
         })
         ->submit();
 

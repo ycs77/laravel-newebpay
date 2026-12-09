@@ -21,7 +21,7 @@ test('MPG 金流 → 解析 ATM/超商條碼/超商代碼 取號資料', functio
             'PaymentType' => 'BARCODE',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '23:59:59',
+            'ExpireTime' => '235959',
             'Barcode_1' => 'TEST1',
             'Barcode_2' => 'TEST2',
             'Barcode_3' => 'TEST3',
@@ -47,5 +47,6 @@ test('MPG 金流 → 解析 ATM/超商條碼/超商代碼 取號資料', functio
         ->and($result->tradeNo())->toBe('23061500000000000')
         ->and($result->orderNo())->toBe('1686763446')
         ->and($result->paymentType())->toBe(PaymentType::BARCODE)
-        ->and($result->expireTime()?->format('Y-m-d H:i:s'))->toBe('2023-01-01 23:59:59');
+        ->and($result->expireDate()?->format('Y-m-d'))->toBe('2023-01-01')
+        ->and($result->expireTime()?->format('H:i:s'))->toBe('23:59:59');
 });

@@ -17,7 +17,7 @@ test('CustomerResult → 解析取號結果', function () {
             'PaymentType' => 'BARCODE',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '23:59:59',
+            'ExpireTime' => '235959',
             'Barcode_1' => 'TEST1',
             'Barcode_2' => 'TEST2',
             'Barcode_3' => 'TEST3',
@@ -41,7 +41,8 @@ test('CustomerResult → 解析取號結果', function () {
         ->and($result->hasAtm())->toBeFalse()
         ->and($result->hasStoreCode())->toBeFalse()
         ->and($result->hasLgs())->toBeFalse()
-        ->and($result->expireTime()?->format('Y-m-d H:i:s'))->toBe('2023-01-01 23:59:59');
+        ->and($result->expireDate()?->format('Y-m-d'))->toBe('2023-01-01')
+        ->and($result->expireTime()?->format('H:i:s'))->toBe('23:59:59');
 });
 
 test('CustomerResult → 解析 ATM 取號', function () {
@@ -56,7 +57,7 @@ test('CustomerResult → 解析 ATM 取號', function () {
             'PaymentType' => 'VACC',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '23:59:59',
+            'ExpireTime' => '235959',
             'BankCode' => '007',
             'CodeNo' => 'TestAccount12345',
         ],
@@ -90,7 +91,7 @@ test('CustomerResult → 解析代碼取號', function () {
             'PaymentType' => 'CVS',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '23:59:59',
+            'ExpireTime' => '235959',
             'CodeNo' => 'TEST1234567890',
         ],
     ];
@@ -122,7 +123,7 @@ test('CustomerResult → 解析條碼取號', function () {
             'PaymentType' => 'BARCODE',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '23:59:59',
+            'ExpireTime' => '235959',
             'Barcode_1' => 'TEST1',
             'Barcode_2' => 'TEST2',
             'Barcode_3' => 'TEST3',

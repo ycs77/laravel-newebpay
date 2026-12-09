@@ -80,13 +80,28 @@ class CustomerResult extends BaseResult
      *
      * @throws \Carbon\Exceptions\InvalidFormatException
      */
+    public function expireDate(): ?Carbon
+    {
+        $expireDate = $this->result['ExpireDate'] ?? null;
+
+        if ($expireDate) {
+            return Carbon::createFromFormat('Y-m-d', $expireDate);
+        }
+
+        return null;
+    }
+
+    /**
+     * 繳費截止時間
+     *
+     * @throws \Carbon\Exceptions\InvalidFormatException
+     */
     public function expireTime(): ?Carbon
     {
-        $expireDate = $this->result['ExpireDate'];
-        $expireTime = $this->result['ExpireTime'];
+        $expireTime = $this->result['ExpireTime'] ?? null;
 
-        if ($expireDate && $expireTime) {
-            return Carbon::createFromFormat('Y-m-d H:i:s', $expireDate.' '.$expireTime);
+        if ($expireTime) {
+            return Carbon::createFromFormat('His', $expireTime);
         }
 
         return null;
