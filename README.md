@@ -306,6 +306,16 @@ NewebPay::payment()
     ->submit();
 ```
 
+#### BitoPay
+
+啟用 BitoPay 功能，支援泰達幣（USDT）、USD Coin（USDC）：
+
+```php
+NewebPay::payment()
+    ->withBitoPay()
+    ->submit();
+```
+
 #### ezPay
 
 啟用 ezPay 功能，支援 ezPay 電子錢包、微信支付、支付寶：
@@ -589,6 +599,19 @@ if ($result->hasEsunWallet()) {
 if ($result->hasTaiwanPay()) {
     $taiwanPay = $result->taiwanPay();
     $taiwanPay->payAmt()  // 實際付款金額：120
+}
+```
+
+取得 BitoPay 回傳的詳細資訊：
+
+```php
+if ($result->hasBitoPay()) {
+    $bitoPay = $result->bitoPay();
+    $bitoPay->payAmt()              // 實際付款金額
+    $bitoPay->cryptoCurrency()      // 加密貨幣代號：USDT、USDC
+    $bitoPay->cryptoCurrencyName()  // 加密貨幣名稱
+    $bitoPay->cryptoAmount()        // 加密貨幣數量（字串）
+    $bitoPay->cryptoRate()          // 加密貨幣匯率（字串）
 }
 ```
 
@@ -1348,7 +1371,7 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.1.1 (2024/03/07)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.1.2 (2024/03/08)
 - 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/8/17)
 
 ## 相關專案

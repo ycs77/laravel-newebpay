@@ -417,3 +417,42 @@ test('PaymentResult → 解析台灣 Pay 付款', function () {
     expect($result->hasTaiwanPay())->toBeTrue();
     expect($taiwanPay->payAmt())->toBe(120);
 });
+
+test('PaymentResult → 解析 BitoPay 付款', function () {
+    $tradeData = [
+        'Status' => 'SUCCESS',
+        'Message' => '付款成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'Amt' => 120,
+            'TradeNo' => '23061500000000000',
+            'MerchantOrderNo' => '1686759318',
+            'RespondType' => 'JSON',
+            'IP' => '127.0.0.1',
+            'EscrowBank' => '-',
+            'PaymentType' => 'BITOPAY',
+            'PayAmt' => 120,
+            'CryptoCurrency' => 'USDT',
+            'CryptoAmount' => '3.75',
+            'CryptoRate' => '32.0',
+        ],
+    ];
+
+    $result = new PaymentResult([
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => $tradeData,
+        'TradeSha' => 'TradeSha',
+        'Version' => '2.0',
+    ]);
+
+    $bitoPay = $result->bitoPay();
+
+    expect($result->paymentType())->toBe(PaymentType::BITOPAY);
+    expect($result->hasBitoPay())->toBeTrue();
+    expect($bitoPay->payAmt())->toBe(120);
+    expect($bitoPay->cryptoCurrency())->toBe('USDT');
+    expect($bitoPay->cryptoCurrencyName())->toBe('泰達幣');
+    expect($bitoPay->cryptoAmount())->toBe('3.75');
+    expect($bitoPay->cryptoRate())->toBe('32.0');
+});

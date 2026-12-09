@@ -405,6 +405,21 @@ final class MPGBuilder extends Builder
     }
 
     /**
+     * BitoPay
+     *
+     * 支援泰達幣（USDT）、USD Coin（USDC）
+     *
+     * 當該筆訂單金額小於 100 元或超過 49,999 元時，
+     * 即使此參數設定為啟用，MPG 付款頁面仍不會顯示此支付方式選項。
+     */
+    public function withBitoPay(bool $enabled = true): self
+    {
+        $this->options->bitoPay = $enabled;
+
+        return $this;
+    }
+
+    /**
      * 簡單付電子錢包
      */
     public function withEzPay(bool $enabled = true): self

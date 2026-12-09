@@ -36,4 +36,7 @@ enum PaymentType: string
 
     /** 大哥付你分期 */
     case OPPAY = 'OPPAY';
+
+    /** BitoPay */
+    case BITOPAY = 'BITOPAY';
 }

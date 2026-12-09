@@ -314,6 +314,17 @@ test('MPGBuilder → 啟用台灣 Pay（withTaiwanPay）', function () {
         ->submit();
 });
 
+test('MPGBuilder → 啟用 BitoPay（withBitoPay）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withBitoPay()
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('BITOPAY', 1);
+        })
+        ->submit();
+});
+
 test('MPGBuilder → 啟用簡單付電子錢包（withEzPay）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)

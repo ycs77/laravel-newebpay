@@ -44,6 +44,7 @@ class PaymentResult extends BaseResult
      * * **CVSCOM**: 超商取貨付款
      * * **AFTEE**: AFTEE 先享後付
      * * **OPPAY**: 大哥付你分期
+     * * **BITOPAY**: BitoPay
      */
     public function paymentType(): PaymentType
     {
@@ -115,6 +116,14 @@ class PaymentResult extends BaseResult
     public function hasTaiwanPay(): bool
     {
         return $this->hasPaymentType(PaymentType::TAIWANPAY);
+    }
+
+    /**
+     * 是否為 BitoPay 付款
+     */
+    public function hasBitoPay(): bool
+    {
+        return $this->hasPaymentType(PaymentType::BITOPAY);
     }
 
     /**
@@ -216,6 +225,14 @@ class PaymentResult extends BaseResult
     public function taiwanPay(): TaiwanPayResult
     {
         return new TaiwanPayResult($this->result);
+    }
+
+    /**
+     * BitoPay 回傳
+     */
+    public function bitoPay(): BitoPayResult
+    {
+        return new BitoPayResult($this->result);
     }
 
     /**

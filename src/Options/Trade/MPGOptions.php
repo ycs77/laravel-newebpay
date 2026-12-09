@@ -80,6 +80,8 @@ final class MPGOptions extends Options
 
     public bool $taiwanPay = false;
 
+    public bool $bitoPay = false;
+
     public bool $ezPay = false;
 
     public bool $ezPayWeChat = false;
@@ -186,6 +188,9 @@ final class MPGOptions extends Options
         }
         if ($this->taiwanPay) {
             $tradeData['TAIWANPAY'] = 1;
+        }
+        if ($this->bitoPay) {
+            $tradeData['BITOPAY'] = 1;
         }
         if ($this->ezPay) {
             $tradeData['EZPAY'] = 1;
