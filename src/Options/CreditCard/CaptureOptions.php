@@ -3,6 +3,7 @@
 namespace Ycs77\NewebPay\Options\CreditCard;
 
 use Carbon\Carbon;
+use Ycs77\NewebPay\Enums\IndexType;
 use Ycs77\NewebPay\Options\Options;
 
 final class CaptureOptions extends Options
@@ -13,7 +14,7 @@ final class CaptureOptions extends Options
 
     public string $orderNo = '';
 
-    public int $indexType = 1;
+    public IndexType $indexType = IndexType::MERCHANT_ORDER_NO;
 
     public string $tradeNo = '';
 
@@ -29,7 +30,7 @@ final class CaptureOptions extends Options
                 'Amt' => $this->amount,
                 'MerchantOrderNo' => $this->orderNo,
                 'TimeStamp' => Carbon::now()->timestamp,
-                'IndexType' => $this->indexType,
+                'IndexType' => $this->indexType->value,
                 'TradeNo' => $this->tradeNo,
                 'CloseType' => 1,
                 'Cancel' => $this->reverse ? 1 : null,
