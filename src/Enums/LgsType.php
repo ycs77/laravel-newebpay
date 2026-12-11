@@ -19,4 +19,13 @@ enum LgsType: string
 
     /** 超商店到店(目前僅支援全家) */
     case C2C = 'C2C';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::DEFAULT => '預設',
+            self::B2C => '超商大宗寄倉',
+            self::C2C => '超商店到店',
+        };
+    }
 }

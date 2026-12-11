@@ -1,5 +1,6 @@
 <?php
 
+use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Results\Period\NotifyResult;
 
 test('NotifyResult → 解析每期授權通知', function () {
@@ -38,7 +39,7 @@ test('NotifyResult → 解析每期授權通知', function () {
         ->and($result->authAmount())->toBe(1050)
         ->and($result->authCode())->toBe('123456')
         ->and($result->escrowBank())->toBe('HNCB')
-        ->and($result->authBank())->toBe('CTBC')
+        ->and($result->authBank())->toBe(AuthBank::CTBC)
         ->and($result->nextAuthDate())->toBe('2020-02-01')
         ->and($result->periodNo())->toBe('20200101000000001');
 });

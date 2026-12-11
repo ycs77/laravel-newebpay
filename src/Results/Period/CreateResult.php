@@ -2,6 +2,8 @@
 
 namespace Ycs77\NewebPay\Results\Period;
 
+use Ycs77\NewebPay\Enums\AuthBank;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\PeriodType;
 use Ycs77\NewebPay\Results\BaseResult;
 use Ycs77\NewebPay\Results\Concerns;
@@ -10,26 +12,6 @@ class CreateResult extends BaseResult
 {
     use Concerns\HasMerchantID;
     use Concerns\HasOrderNo;
-
-    /**
-     * 交易類別中英文名稱對照
-     */
-    protected $paymentMethods = [
-        'CREDIT' => '台灣發卡機構核發之信用卡',
-        'UNIONPAY' => '銀聯卡',
-    ];
-
-    /**
-     * 收單金融機構中英文名稱對照
-     */
-    protected $authBanks = [
-        'Esun' => '玉山銀行',
-        'Taishin' => '台新銀行',
-        'NCCC' => '聯合信用卡中心',
-        'CathayBK' => '國泰世華銀行',
-        'CTBC' => '中國信託銀行',
-        'UBOT' => '聯邦銀行',
-    ];
 
     /**
      * {@inheritDoc}
@@ -152,51 +134,21 @@ class CreateResult extends BaseResult
     /**
      * 收單金融機構
      *
-     * * **Esun**: 玉山銀行
-     * * **Taishin**: 台新銀行
-     * * **NCCC**: 聯合信用卡中心
-     * * **CathayBK**: 國泰世華銀行
-     * * **CTBC**: 中國信託銀行
-     * * **UBOT**: 聯邦銀行
-     *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function authBank(): string
+    public function authBank(): AuthBank
     {
-        return $this->result['AuthBank'];
-    }
-
-    /**
-     * 收單金融機構中文名稱
-     */
-    public function authBankName(): string
-    {
-        $authBank = $this->result['AuthBank'];
-
-        return $this->authBanks[$authBank] ?? $authBank;
+        return AuthBank::from($this->result['AuthBank']);
     }
 
     /**
      * 交易類別
      *
-     * * **CREDIT**: 台灣發卡機構核發之信用卡
-     * * **UNIONPAY**: 銀聯卡
-     *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function paymentMethod(): string
+    public function paymentMethod(): CreditPaymentMethod
     {
-        return $this->result['PaymentMethod'];
-    }
-
-    /**
-     * 交易類別中文名稱
-     */
-    public function paymentMethodName(): string
-    {
-        $paymentMethod = $this->result['PaymentMethod'];
-
-        return $this->paymentMethods[$paymentMethod] ?? $paymentMethod;
+        return CreditPaymentMethod::from($this->result['PaymentMethod']);
     }
 
     /**

@@ -2,20 +2,11 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\BarcodePayStore;
 use Ycs77\NewebPay\Results\Result;
 
 class StoreBarcodeResult extends Result
 {
-    /**
-     * 繳費超商中英文名稱對照
-     */
-    protected $payStores = [
-        'SEVEN' => '7-11',
-        'FAMILY' => '全家',
-        'OK' => 'OK',
-        'HILIFE' => '萊爾富',
-    ];
-
     /**
      * 繳費條碼第一段條碼
      */
@@ -50,24 +41,10 @@ class StoreBarcodeResult extends Result
 
     /**
      * 繳費超商
-     *
-     * 收款超商的代碼
-     * * **SEVEN**: 7-11
-     * * **FAMILY**: 全家
-     * * **OK**: OK
-     * * **HILIFE**: 萊爾富
      */
-    public function payStore(): string
+    public function payStore(): BarcodePayStore
     {
-        return $this->data['PayStore'];
-    }
-
-    /**
-     * 繳費超商中文名稱
-     */
-    public function payStoreName(): string
-    {
-        return $this->payStores[$this->data['PayStore']] ?? $this->data['PayStore'];
+        return BarcodePayStore::from($this->data['PayStore']);
     }
 
     /**

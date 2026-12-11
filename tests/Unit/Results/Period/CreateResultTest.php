@@ -1,5 +1,7 @@
 <?php
 
+use Ycs77\NewebPay\Enums\AuthBank;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\PeriodType;
 use Ycs77\NewebPay\Results\Period\CreateResult;
 
@@ -52,6 +54,8 @@ test('CreateResult → 解析委託結果（含授權資料）', function () {
                 'CardNo' => '400022xxxx1111',
                 'AuthCode' => '123456',
                 'RespondCode' => '00',
+                'AuthBank' => 'CTBC',
+                'PaymentMethod' => 'CREDIT',
             ],
         ],
     ];
@@ -64,7 +68,9 @@ test('CreateResult → 解析委託結果（含授權資料）', function () {
         ->and($result->tradeNo())->toBe('20200101000000001')
         ->and($result->cardNo())->toBe('400022xxxx1111')
         ->and($result->authCode())->toBe('123456')
-        ->and($result->respondCode())->toBe('00');
+        ->and($result->respondCode())->toBe('00')
+        ->and($result->authBank())->toBe(AuthBank::CTBC)
+        ->and($result->paymentMethod())->toBe(CreditPaymentMethod::CREDIT);
 });
 
 test('CreateResult → 判斷委託建立失敗', function () {

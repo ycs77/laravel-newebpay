@@ -540,26 +540,26 @@ $result->escrowBank()   // 款項保管銀行：'HNCB'
 ```php
 if ($result->hasCredit()) {
     $credit = $result->credit();
-    $credit->authBank()           // 收單金融機構：'CTBC'
-    $credit->authBankName()       // 收單金融機構中文名稱：'中國信託銀行'
-    $credit->cardBank()           // 發卡金融機構
-    $credit->respondCode()        // 金融機構回應碼：'00'
-    $credit->auth()               // 授權碼：'115468'
-    $credit->card6No()            // 卡號前六碼：'400000'
-    $credit->card4No()            // 卡號末四碼：'1111'
-    $credit->inst()               // 分期-期別：12
-    $credit->instFirst()          // 分期-首期金額：300
-    $credit->instEach()           // 分期-每期金額：300
-    $credit->ECI()                // ECI 值：'1'
-    $credit->tokenUseStatus()     // 信用卡快速結帳使用狀態：TokenUseStatus::NOT_USED
-    $credit->redAmt()             // 紅利折抵後實際金額：null
-    $credit->paymentMethod()      // 交易類別：'CREDIT'
-    $credit->paymentMethodName()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
-    $credit->dccAmt()             // 外幣金額：null
-    $credit->dccRate()            // 匯率：null
-    $credit->dccMarkup()          // 風險匯率：null
-    $credit->dccCurrency()        // 幣別：null
-    $credit->dccCurrencyCode()    // 幣別代碼：null
+    $credit->authBank()                // 收單金融機構：AuthBank::CTBC
+    $credit->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
+    $credit->cardBank()                // 發卡金融機構
+    $credit->respondCode()             // 金融機構回應碼：'00'
+    $credit->auth()                    // 授權碼：'115468'
+    $credit->card6No()                 // 卡號前六碼：'400000'
+    $credit->card4No()                 // 卡號末四碼：'1111'
+    $credit->inst()                    // 分期-期別：12
+    $credit->instFirst()               // 分期-首期金額：300
+    $credit->instEach()                // 分期-每期金額：300
+    $credit->ECI()                     // ECI 值：'1'
+    $credit->tokenUseStatus()          // 信用卡快速結帳使用狀態：TokenUseStatus::NOT_USED
+    $credit->redAmt()                  // 紅利折抵後實際金額：null
+    $credit->paymentMethod()           // 交易類別：CreditPaymentMethod::CREDIT
+    $credit->paymentMethod()->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
+    $credit->dccAmt()                  // 外幣金額：null
+    $credit->dccRate()                 // 匯率：null
+    $credit->dccMarkup()               // 風險匯率：null
+    $credit->dccCurrency()             // 幣別：null
+    $credit->dccCurrencyCode()         // 幣別代碼：null
 }
 ```
 
@@ -580,7 +580,7 @@ if ($result->hasStoreCode()) {
     $storeCode = $result->storeCode();
     $storeCode->codeNo()         // 繳費代碼：'TEST1234567890'
     $storeCode->storeType()      // 繳費門市類別：PaymentStoreType::HI_LIFE
-    $storeCode->storeTypeName()  // 繳費超商中文名稱：'萊爾富'
+    $storeCode->storeType()->label()  // 繳費超商中文名稱：'萊爾富'
     $storeCode->storeId()        // 繳費門市代號：'S9999'
 }
 ```
@@ -590,12 +590,12 @@ if ($result->hasStoreCode()) {
 ```php
 if ($result->hasStoreBarcode()) {
     $storeBarcode = $result->storeBarcode();
-    $storeBarcode->barcode1()      // 繳費條碼第一段條碼：'TEST1'
-    $storeBarcode->barcode2()      // 繳費條碼第二段條碼：'TEST2'
-    $storeBarcode->barcode3()      // 繳費條碼第三段條碼：'TEST3'
-    $storeBarcode->repayTimes()    // 付款次數：0
-    $storeBarcode->payStore()      // 繳費超商：'SEVEN'
-    $storeBarcode->payStoreName()  // 繳費超商中文名稱：'7-11'
+    $storeBarcode->barcode1()           // 繳費條碼第一段條碼：'TEST1'
+    $storeBarcode->barcode2()           // 繳費條碼第二段條碼：'TEST2'
+    $storeBarcode->barcode3()           // 繳費條碼第三段條碼：'TEST3'
+    $storeBarcode->repayTimes()         // 付款次數：0
+    $storeBarcode->payStore()           // 繳費超商：BarcodePayStore::SEVEN
+    $storeBarcode->payStore()->label()  // 繳費超商中文名稱：'7-11'
 }
 ```
 
@@ -621,10 +621,10 @@ if ($result->hasLgs()) {
 ```php
 if ($result->hasEzPay()) {
     $ezPay = $result->ezPay();
-    $ezPay->isEzPay()      // 是否為 ezPay 交易：true
-    $ezPay->channelId()    // 跨境通路類型：EzPayChannel::ALIPAY
-    $ezPay->channelName()  // 跨境通路中文名稱：'支付寶'
-    $ezPay->channelNo()    // 跨境通路交易序號：'NO0000000001'
+    $ezPay->isEzPay()              // 是否為 ezPay 交易：true
+    $ezPay->channelId()            // 跨境通路類型：EzPayChannel::ALIPAY
+    $ezPay->channelId()?->label()  // 跨境通路中文名稱：'支付寶'，缺值時為 null
+    $ezPay->channelNo()            // 跨境通路交易序號：'NO0000000001'
 }
 ```
 
@@ -652,11 +652,11 @@ if ($result->hasTaiwanPay()) {
 ```php
 if ($result->hasBitoPay()) {
     $bitoPay = $result->bitoPay();
-    $bitoPay->payAmt()              // 實際付款金額
-    $bitoPay->cryptoCurrency()      // 加密貨幣代號：USDT、USDC
-    $bitoPay->cryptoCurrencyName()  // 加密貨幣名稱
-    $bitoPay->cryptoAmount()        // 加密貨幣數量（字串）
-    $bitoPay->cryptoRate()          // 加密貨幣匯率（字串）
+    $bitoPay->payAmt()                   // 實際付款金額
+    $bitoPay->cryptoCurrency()           // 加密貨幣代號：CryptoCurrency::USDT 或 CryptoCurrency::USDC
+    $bitoPay->cryptoCurrency()->label()  // 加密貨幣名稱
+    $bitoPay->cryptoAmount()             // 加密貨幣數量（字串）
+    $bitoPay->cryptoRate()               // 加密貨幣匯率（字串）
 }
 ```
 
@@ -745,7 +745,7 @@ if ($result->hasLgs()) {
     $lgs->storeName()    // 取貨門市中文名稱：'全家台灣大道店'
     $lgs->storeType()    // 超商類別名稱：'全家'
     $lgs->storeAddr()    // 超商門市地址：'台中市中區台灣大道一段531號'
-    $lgs->tradeType()    // 取件交易方式：1（取貨付款）
+    $lgs->tradeType()    // 取件交易方式：LgsTradeType::PAY_ON_PICKUP
     $lgs->cvscomName()   // 取貨人姓名：'王小明'
     $lgs->cvscomPhone()  // 取貨人手機號碼：'0900111222'
     $lgs->lgsNo()        // 物流寄件單號：'-'
@@ -789,23 +789,23 @@ $result = NewebPay::query()
 ```php
 if ($result->hasCredit()) {
     $credit = $result->credit();
-    $credit->respondCode()        // 金融機構回應碼：'00'
-    $credit->auth()               // 授權碼：'222111'
-    $credit->ECI()                // ECI 值：''
-    $credit->closeAmt()           // 請款金額：120
-    $credit->closeStatus()        // 請款狀態：CaptureStatus::NOT_CAPTURED
-    $credit->backBalance()        // 可退款餘額：120
-    $credit->backStatus()         // 退款狀態：RefundStatus::NOT_REFUNDED
-    $credit->respondMsg()         // 授權結果訊息：'授權測試'
-    $credit->inst()               // 分期-期別：0
-    $credit->instFirst()          // 分期-首期金額：0
-    $credit->instEach()           // 分期-每期金額：0
-    $credit->paymentMethod()      // 交易類別：'CREDIT'
-    $credit->paymentMethodName()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
-    $credit->card6No()            // 卡號前六碼：'400022'
-    $credit->card4No()            // 卡號末四碼：'1111'
-    $credit->authBank()           // 收單金融機構：'CTBC'
-    $credit->authBankName()       // 收單金融機構中文名稱：'中國信託銀行'
+    $credit->respondCode()             // 金融機構回應碼：'00'
+    $credit->auth()                    // 授權碼：'222111'
+    $credit->ECI()                     // ECI 值：''
+    $credit->closeAmt()                // 請款金額：120
+    $credit->closeStatus()             // 請款狀態：CaptureStatus::NOT_CAPTURED
+    $credit->backBalance()             // 可退款餘額：120
+    $credit->backStatus()              // 退款狀態：RefundStatus::NOT_REFUNDED
+    $credit->respondMsg()              // 授權結果訊息：'授權測試'
+    $credit->inst()                    // 分期-期別：0
+    $credit->instFirst()               // 分期-首期金額：0
+    $credit->instEach()                // 分期-每期金額：0
+    $credit->paymentMethod()           // 交易類別：CreditPaymentMethod::CREDIT
+    $credit->paymentMethod()->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
+    $credit->card6No()                 // 卡號前六碼：'400022'
+    $credit->card4No()                 // 卡號末四碼：'1111'
+    $credit->authBank()                // 收單金融機構：AuthBank::CTBC
+    $credit->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
 }
 ```
 
@@ -838,16 +838,16 @@ if ($result->hasLgs()) {
 ```php
 if ($result->hasDigitalWallet()) {
     $digitalWallet = $result->digitalWallet();
-    $digitalWallet->respondCode()        // 金融機構回應碼：'00'
-    $digitalWallet->closeAmt()           // 請款金額：120
-    $digitalWallet->closeStatus()        // 請款狀態：CaptureStatus::NOT_CAPTURED
-    $digitalWallet->backBalance()        // 可退款餘額：120（LINE Pay 不支援）
-    $digitalWallet->backStatus()         // 退款狀態：RefundStatus::NOT_REFUNDED
-    $digitalWallet->respondMsg()         // 授權結果訊息：'交易成功'
-    $digitalWallet->paymentMethod()      // 交易類別：PaymentType::LINEPAY
-    $digitalWallet->paymentMethodName()  // 交易類別中文名稱：'LINE Pay 付款'
-    $digitalWallet->authBank()           // 收單金融機構：'Linepay'
-    $digitalWallet->authBankName()       // 收單金融機構中文名稱：'LINE Pay'
+    $digitalWallet->respondCode()             // 金融機構回應碼：'00'
+    $digitalWallet->closeAmt()                // 請款金額：120
+    $digitalWallet->closeStatus()             // 請款狀態：CaptureStatus::NOT_CAPTURED
+    $digitalWallet->backBalance()             // 可退款餘額：120（LINE Pay 不支援）
+    $digitalWallet->backStatus()              // 退款狀態：RefundStatus::NOT_REFUNDED
+    $digitalWallet->respondMsg()              // 授權結果訊息：'交易成功'
+    $digitalWallet->paymentMethod()           // 交易類別：PaymentType::LINEPAY
+    $digitalWallet->paymentMethod()->label()  // 交易類別中文名稱：'LINE Pay 付款'
+    $digitalWallet->authBank()                // 收單金融機構：AuthBank::LINEPAY
+    $digitalWallet->authBank()->label()       // 收單金融機構中文名稱：'LINE Pay'
 }
 ```
 
@@ -856,15 +856,15 @@ if ($result->hasDigitalWallet()) {
 ```php
 if ($result->hasBNPL()) {
     $bnpl = $result->BNPL();
-    $bnpl->respondCode()        // 金融機構回應碼：'00'
-    $bnpl->respondMsg()         // 授權結果訊息：'交易成功'
-    $bnpl->closeAmt()           // 請款金額：120
-    $bnpl->closeStatus()        // 請款狀態：BNPLCaptureStatus::NOT_CAPTURED
-    $bnpl->backBalance()        // 可退款餘額：120
-    $bnpl->backStatus()         // 退款狀態：BNPLRefundStatus::NOT_REFUNDED
-    $bnpl->inst()               // 分期期別：0（一次付清）
-    $bnpl->paymentMethod()      // 交易類別：PaymentType::AFTEE
-    $bnpl->paymentMethodName()  // 交易類別中文名稱：'AFTEE 先享後付'
+    $bnpl->respondCode()             // 金融機構回應碼：'00'
+    $bnpl->respondMsg()              // 授權結果訊息：'交易成功'
+    $bnpl->closeAmt()                // 請款金額：120
+    $bnpl->closeStatus()             // 請款狀態：BNPLCaptureStatus::NOT_CAPTURED
+    $bnpl->backBalance()             // 可退款餘額：120
+    $bnpl->backStatus()              // 退款狀態：BNPLRefundStatus::NOT_REFUNDED
+    $bnpl->inst()                    // 分期期別：0（一次付清）
+    $bnpl->paymentMethod()           // 交易類別：PaymentType::AFTEE
+    $bnpl->paymentMethod()->label()  // 交易類別中文名稱：'AFTEE 先享後付'
 }
 ```
 
@@ -1111,23 +1111,23 @@ Route::post('/pay/period/callback', function (Request $request) {
         return redirect()->to('/pay')->with('error', $result->message());
     }
 
-    $result->merchantID()         // 藍新金流商店代號：'TestMerchantID1234'
-    $result->orderNo()            // 商店訂單編號：'Order001'
-    $result->tradeNo()            // 藍新金流交易序號：'23061500000000000'
-    $result->periodNo()           // 委託單號：'20200101000000001'
-    $result->periodAmount()       // 委託金額：1050
-    $result->periodType()         // 委託週期：PeriodType::EVERY_FEW_DAYS（固定天期制）
-    $result->authTimes()          // 委託總授權期數：3
-    $result->authTime()           // 每期授權時間：10
-    $result->dateArray()          // 委託所有授權日期排程：['2020-01-01', '2020-01-11', '2020-01-21']
-    $result->cardNo()             // 卡號前六與後四碼：'400000******1111'
-    $result->authCode()           // 授權碼：'123456'
-    $result->respondCode()        // 銀行回應碼：'00'
-    $result->escrowBank()         // 款項保管銀行：'HNCB'
-    $result->authBank()           // 收單金融機構：'CTBC'
-    $result->authBankName()       // 收單金融機構中文名稱：'中國信託銀行'
-    $result->paymentMethod()      // 交易類別：'CREDIT'
-    $result->paymentMethodName()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
+    $result->merchantID()              // 藍新金流商店代號：'TestMerchantID1234'
+    $result->orderNo()                 // 商店訂單編號：'Order001'
+    $result->tradeNo()                 // 藍新金流交易序號：'23061500000000000'
+    $result->periodNo()                // 委託單號：'20200101000000001'
+    $result->periodAmount()            // 委託金額：1050
+    $result->periodType()              // 委託週期：PeriodType::EVERY_FEW_DAYS（固定天期制）
+    $result->authTimes()               // 委託總授權期數：3
+    $result->authTime()                // 每期授權時間：10
+    $result->dateArray()               // 委託所有授權日期排程：['2020-01-01', '2020-01-11', '2020-01-21']
+    $result->cardNo()                  // 卡號前六與後四碼：'400000******1111'
+    $result->authCode()                // 授權碼：'123456'
+    $result->respondCode()             // 銀行回應碼：'00'
+    $result->escrowBank()              // 款項保管銀行：'HNCB'
+    $result->authBank()                // 收單金融機構：AuthBank::CTBC
+    $result->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
+    $result->paymentMethod()           // 交易類別：CreditPaymentMethod::CREDIT
+    $result->paymentMethod()->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
 
     return redirect()->to('/pay')->with('success', '付款成功');
 });
@@ -1153,15 +1153,15 @@ Route::post('/pay/period/notify', function (Request $request) {
     $result->orderNo()            // 商店訂單編號：'Order001'
     $result->tradeNo()            // 藍新金流交易序號：'23061500000000000'
     $result->periodNo()           // 委託單號：'20200101000000001'
-    $result->authAmount()       // 委託單本期授權金額：300
-    $result->authDate()          // 委託之本期授權時間：'2020-01-01'
-    $result->totalTimes()          // 委託之總授權期數：3
-    $result->alreadyTimes()          // 委託之已授權期數，包含授權失敗期數：1
+    $result->authAmount()         // 委託單本期授權金額：300
+    $result->authDate()           // 委託之本期授權時間：'2020-01-01'
+    $result->totalTimes()         // 委託之總授權期數：3
+    $result->alreadyTimes()       // 委託之已授權期數，包含授權失敗期數：1
     $result->authCode()           // 授權碼：'123456'
     $result->escrowBank()         // 款項保管銀行：'HNCB'
-    $result->authBank()           // 收單金融機構：'CTBC'
-    $result->authBankName()       // 收單金融機構中文名稱：'中國信託銀行'
-    $result->nextAuthDate()                 // 下期委託授權日期：'2020-01-11'
+    $result->authBank()           // 收單金融機構：AuthBank::CTBC
+    $result->authBank()->label()  // 收單金融機構中文名稱：'中國信託銀行'
+    $result->nextAuthDate()       // 下期委託授權日期：'2020-01-11'
 
     // 委託授權成功，處理訂單邏輯...
 });
@@ -1190,9 +1190,9 @@ use Ycs77\NewebPay\Facades\NewebPay;
 
 $result = NewebPay::period()
     ->alterStatus()
-    ->withOrder('Order001')                // 訂單編號
-    ->withPeriod('20200101000000001')       // 委託單號
-    ->terminate();                         // 終止委託
+    ->withOrder('Order001')            // 訂單編號
+    ->withPeriod('20200101000000001')  // 委託單號
+    ->terminate();                     // 終止委託
 
 $result->orderNo()       // 商店訂單編號：'Order001'
 $result->periodNo()      // 委託單號：'20200101000000001'

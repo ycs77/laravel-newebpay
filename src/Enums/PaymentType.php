@@ -39,4 +39,22 @@ enum PaymentType: string
 
     /** BitoPay */
     case BITOPAY = 'BITOPAY';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::CREDIT => '信用卡付款',
+            self::VACC => '銀行 ATM 轉帳付款',
+            self::WEBATM => '網路銀行轉帳付款',
+            self::BARCODE => '超商條碼繳費',
+            self::CVS => '超商代碼繳費',
+            self::LINEPAY => 'LINE Pay 付款',
+            self::ESUNWALLET => '玉山 Wallet',
+            self::TAIWANPAY => '台灣 Pay',
+            self::CVSCOM => '超商取貨付款',
+            self::AFTEE => 'AFTEE 先享後付',
+            self::OPPAY => '大哥付你分期',
+            self::BITOPAY => 'BitoPay',
+        };
+    }
 }

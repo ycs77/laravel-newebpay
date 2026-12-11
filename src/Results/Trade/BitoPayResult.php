@@ -2,18 +2,11 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\CryptoCurrency;
 use Ycs77\NewebPay\Results\Result;
 
 class BitoPayResult extends Result
 {
-    /**
-     * 加密貨幣中英文名稱對照
-     */
-    protected $cryptoCurrencies = [
-        'USDT' => '泰達幣',
-        'USDC' => 'USD Coin',
-    ];
-
     /**
      * 實際付款金額
      */
@@ -24,23 +17,10 @@ class BitoPayResult extends Result
 
     /**
      * 加密貨幣代號
-     *
-     * * **USDT**: 泰達幣
-     * * **USDC**: USD Coin
      */
-    public function cryptoCurrency(): string
+    public function cryptoCurrency(): CryptoCurrency
     {
-        return $this->data['CryptoCurrency'];
-    }
-
-    /**
-     * 加密貨幣名稱
-     */
-    public function cryptoCurrencyName(): string
-    {
-        $cryptoCurrency = $this->data['CryptoCurrency'];
-
-        return $this->cryptoCurrencies[$cryptoCurrency] ?? $cryptoCurrency;
+        return CryptoCurrency::from($this->data['CryptoCurrency']);
     }
 
     /**

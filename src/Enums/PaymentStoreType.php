@@ -15,4 +15,14 @@ enum PaymentStoreType: int
 
     /** 萊爾富 */
     case HI_LIFE = 4;
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::SEVEN_ELEVEN => '7-11',
+            self::FAMILY_MART => '全家',
+            self::OK_MART => 'OK',
+            self::HI_LIFE => '萊爾富',
+        };
+    }
 }

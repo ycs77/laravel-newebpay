@@ -1,8 +1,10 @@
 <?php
 
+use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\BNPLCaptureStatus;
 use Ycs77\NewebPay\Enums\BNPLRefundStatus;
 use Ycs77\NewebPay\Enums\CaptureStatus;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\OrderStatus;
 use Ycs77\NewebPay\Enums\PaymentType;
@@ -108,11 +110,11 @@ test('QueryResult → 解析信用卡付款查詢', function () {
         ->and($credit->inst())->toBe(0)
         ->and($credit->instFirst())->toBe(0)
         ->and($credit->instEach())->toBe(0)
-        ->and($credit->paymentMethod())->toBe('CREDIT')
+        ->and($credit->paymentMethod())->toBe(CreditPaymentMethod::CREDIT)
         ->and($credit->card6No())->toBe('400022')
         ->and($credit->card4No())->toBe('1111')
-        ->and($credit->authBank())->toBe('CTBC')
-        ->and($credit->authBankName())->toBe('中國信託銀行');
+        ->and($credit->authBank())->toBe(AuthBank::CTBC)
+        ->and($credit->authBank()->label())->toBe('中國信託銀行');
 });
 
 test('QueryResult → 解析 ATM 付款狀態查詢', function () {
@@ -187,9 +189,9 @@ test('QueryResult → 解析 LINE Pay 電子錢包查詢', function () {
         ->and($digitalWallet->backStatus())->toBe(RefundStatus::NOT_REFUNDED)
         ->and($digitalWallet->respondMsg())->toBe('交易成功')
         ->and($digitalWallet->paymentMethod())->toBe(PaymentType::LINEPAY)
-        ->and($digitalWallet->paymentMethodName())->toBe('LINE Pay 付款')
-        ->and($digitalWallet->authBank())->toBe('Linepay')
-        ->and($digitalWallet->authBankName())->toBe('LINE Pay');
+        ->and($digitalWallet->paymentMethod()->label())->toBe('LINE Pay 付款')
+        ->and($digitalWallet->authBank())->toBe(AuthBank::LINEPAY)
+        ->and($digitalWallet->authBank()->label())->toBe('LINE Pay');
 });
 
 test('QueryResult → 解析玉山 Wallet 電子錢包查詢', function () {
@@ -220,9 +222,9 @@ test('QueryResult → 解析玉山 Wallet 電子錢包查詢', function () {
         ->and($digitalWallet->backStatus())->toBe(RefundStatus::NOT_REFUNDED)
         ->and($digitalWallet->respondMsg())->toBe('交易成功')
         ->and($digitalWallet->paymentMethod())->toBe(PaymentType::ESUNWALLET)
-        ->and($digitalWallet->paymentMethodName())->toBe('玉山 Wallet')
-        ->and($digitalWallet->authBank())->toBe('Esun')
-        ->and($digitalWallet->authBankName())->toBe('玉山銀行');
+        ->and($digitalWallet->paymentMethod()->label())->toBe('玉山 Wallet')
+        ->and($digitalWallet->authBank())->toBe(AuthBank::ESUN)
+        ->and($digitalWallet->authBank()->label())->toBe('玉山銀行');
 });
 
 test('QueryResult → 解析台灣 Pay 電子錢包查詢', function () {
@@ -253,9 +255,9 @@ test('QueryResult → 解析台灣 Pay 電子錢包查詢', function () {
         ->and($digitalWallet->backStatus())->toBe(RefundStatus::NOT_REFUNDED)
         ->and($digitalWallet->respondMsg())->toBe('交易成功')
         ->and($digitalWallet->paymentMethod())->toBe(PaymentType::TAIWANPAY)
-        ->and($digitalWallet->paymentMethodName())->toBe('台灣 Pay')
-        ->and($digitalWallet->authBank())->toBe('Esun')
-        ->and($digitalWallet->authBankName())->toBe('玉山銀行');
+        ->and($digitalWallet->paymentMethod()->label())->toBe('台灣 Pay')
+        ->and($digitalWallet->authBank())->toBe(AuthBank::ESUN)
+        ->and($digitalWallet->authBank()->label())->toBe('玉山銀行');
 });
 
 test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
@@ -287,7 +289,7 @@ test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
         ->and($bnpl->backStatus())->toBe(BNPLRefundStatus::NOT_REFUNDED)
         ->and($bnpl->inst())->toBe(0)
         ->and($bnpl->paymentMethod())->toBe(PaymentType::AFTEE)
-        ->and($bnpl->paymentMethodName())->toBe('AFTEE 先享後付');
+        ->and($bnpl->paymentMethod()->label())->toBe('AFTEE 先享後付');
 });
 
 test('QueryResult → 解析大哥付你分期查詢', function () {
@@ -318,7 +320,7 @@ test('QueryResult → 解析大哥付你分期查詢', function () {
         ->and($bnpl->backStatus())->toBe(BNPLRefundStatus::COMPLETED)
         ->and($bnpl->inst())->toBe(3)
         ->and($bnpl->paymentMethod())->toBe(PaymentType::OPPAY)
-        ->and($bnpl->paymentMethodName())->toBe('大哥付你分期');
+        ->and($bnpl->paymentMethod()->label())->toBe('大哥付你分期');
 });
 
 test('QueryResult → 判斷信用卡付款詳細資訊', function () {

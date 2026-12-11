@@ -2,43 +2,14 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\CaptureStatus;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\RefundStatus;
 use Ycs77\NewebPay\Results\Result;
 
 class QueryCreditResult extends Result
 {
-    /**
-     * 交易類別中英文名稱對照
-     */
-    protected $paymentMethods = [
-        'CREDIT' => '台灣發卡機構核發之信用卡',
-        'FOREIGN' => '國外發卡機構核發之卡',
-        'NTCB' => '國民旅遊卡',
-        'UNIONPAY' => '銀聯卡',
-        'APPLEPAY' => 'ApplePay',
-        'GOOGLEPAY' => 'GooglePay',
-        'SAMSUNGPAY' => 'SamsungPay',
-    ];
-
-    /**
-     * 收單金融機構中英文名稱對照
-     */
-    protected $authBanks = [
-        'Esun' => '玉山銀行',
-        'Taishin' => '台新銀行',
-        'CTBC' => '中國信託銀行',
-        'NCCC' => '聯合信用卡中心',
-        'CathayBK' => '國泰世華銀行',
-        'Citibank' => '花旗銀行',
-        'UBOT' => '聯邦銀行',
-        'SKBank' => '新光銀行',
-        'Fubon' => '富邦銀行',
-        'FirstBank' => '第一銀行',
-        'LINEBank' => '連線商業銀行',
-        'SinoPac' => '永豐銀行',
-    ];
-
     /**
      * 金融機構回應碼
      */
@@ -94,11 +65,6 @@ class QueryCreditResult extends Result
 
     /**
      * 退款狀態
-     *
-     * * **0**: 未退款
-     * * **1**: 等待提送退款至收單機構
-     * * **2**: 退款處理中
-     * * **3**: 退款完成
      */
     public function backStatus(): RefundStatus
     {
@@ -141,26 +107,10 @@ class QueryCreditResult extends Result
 
     /**
      * 交易類別
-     *
-     * * **CREDIT**: 台灣發卡機構核發之信用卡
-     * * **FOREIGN**: 國外發卡機構核發之卡
-     * * **NTCB**: 國民旅遊卡
-     * * **UNIONPAY**: 銀聯卡
-     * * **APPLEPAY**: ApplePay
-     * * **GOOGLEPAY**: GooglePay
-     * * **SAMSUNGPAY**: SamsungPay
      */
-    public function paymentMethod(): string
+    public function paymentMethod(): CreditPaymentMethod
     {
-        return $this->data['PaymentMethod'];
-    }
-
-    /**
-     * 交易類別中文名稱
-     */
-    public function paymentMethodName(): string
-    {
-        return $this->paymentMethods[$this->data['PaymentMethod']] ?? $this->data['PaymentMethod'];
+        return CreditPaymentMethod::from($this->data['PaymentMethod']);
     }
 
     /**
@@ -181,31 +131,10 @@ class QueryCreditResult extends Result
 
     /**
      * 收單金融機構
-     *
-     * * **Esun**: 玉山銀行
-     * * **Taishin**: 台新銀行
-     * * **CTBC**: 中國信託銀行
-     * * **NCCC**: 聯合信用卡中心
-     * * **CathayBK**: 國泰世華銀行
-     * * **Citibank**: 花旗銀行
-     * * **UBOT**: 聯邦銀行
-     * * **SKBank**: 新光銀行
-     * * **Fubon**: 富邦銀行
-     * * **FirstBank**: 第一銀行
-     * * **LINEBank**: 連線商業銀行
-     * * **SinoPac**: 永豐銀行
      */
-    public function authBank(): string
+    public function authBank(): AuthBank
     {
-        return $this->data['AuthBank'];
-    }
-
-    /**
-     * 收單金融機構中文名稱
-     */
-    public function authBankName(): string
-    {
-        return $this->authBanks[$this->data['AuthBank']] ?? $this->data['AuthBank'];
+        return AuthBank::from($this->data['AuthBank']);
     }
 
     /**

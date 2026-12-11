@@ -2,69 +2,19 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\AuthBank;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\TokenUseStatus;
 use Ycs77\NewebPay\Results\Result;
 
 class CreditResult extends Result
 {
     /**
-     * 交易類別中英文名稱對照
-     */
-    protected $paymentMethods = [
-        'CREDIT' => '台灣發卡機構核發之信用卡',
-        'FOREIGN' => '國外發卡機構核發之卡',
-        'UNIONPAY' => '銀聯卡',
-        'APPLEPAY' => 'ApplePay',
-        'GOOGLEPAY' => 'GooglePay',
-        'SAMSUNGPAY' => 'SamsungPay',
-        'DCC' => '動態貨幣轉換',
-    ];
-
-    /**
-     * 收單金融機構中英文名稱對照
-     */
-    protected $authBanks = [
-        'Esun' => '玉山銀行',
-        'Taishin' => '台新銀行',
-        'CTBC' => '中國信託銀行',
-        'NCCC' => '聯合信用卡中心',
-        'CathayBK' => '國泰世華銀行',
-        'Citibank' => '花旗銀行',
-        'UBOT' => '聯邦銀行',
-        'SKBank' => '新光銀行',
-        'Fubon' => '富邦銀行',
-        'FirstBank' => '第一銀行',
-        'LINEBank' => '連線商業銀行',
-        'SinoPac' => '永豐銀行',
-    ];
-
-    /**
      * 收單金融機構
-     *
-     * * **Esun**: 玉山銀行
-     * * **Taishin**: 台新銀行
-     * * **CTBC**: 中國信託銀行
-     * * **NCCC**: 聯合信用卡中心
-     * * **CathayBK**: 國泰世華銀行
-     * * **Citibank**: 花旗銀行
-     * * **UBOT**: 聯邦銀行
-     * * **SKBank**: 新光銀行
-     * * **Fubon**: 富邦銀行
-     * * **FirstBank**: 第一銀行
-     * * **LINEBank**: 連線商業銀行
-     * * **SinoPac**: 永豐銀行
      */
-    public function authBank(): string
+    public function authBank(): AuthBank
     {
-        return $this->data['AuthBank'];
-    }
-
-    /**
-     * 收單金融機構中文名稱
-     */
-    public function authBankName(): string
-    {
-        return $this->authBanks[$this->data['AuthBank']] ?? $this->data['AuthBank'];
+        return AuthBank::from($this->data['AuthBank']);
     }
 
     /**
@@ -143,11 +93,6 @@ class CreditResult extends Result
 
     /**
      * 信用卡快速結帳使用狀態
-     *
-     * * **0**: 該筆交易為非使用信用卡快速結帳功能。
-     * * **1**: 該筆交易為首次設定信用卡快速結帳功能。
-     * * **2**: 該筆交易為使用信用卡快速結帳功能。
-     * * **9**: 該筆交易為取消信用卡快速結帳功能功能。
      */
     public function tokenUseStatus(): TokenUseStatus
     {
@@ -174,25 +119,11 @@ class CreditResult extends Result
     /**
      * 交易類別
      *
-     * * **CREDIT**: 台灣發卡機構核發之信用卡
-     * * **FOREIGN**: 國外發卡機構核發之卡
-     * * **UNIONPAY**: 銀聯卡
-     * * **APPLEPAY**: ApplePay
-     * * **GOOGLEPAY**: GooglePay
-     * * **SAMSUNGPAY**: SamsungPay
-     * * **DCC**: 動態貨幣轉換 (註：僅支援台新銀行一次付清之代收商店。)
+     * DCC 僅支援台新銀行一次付清之代收商店。
      */
-    public function paymentMethod(): string
+    public function paymentMethod(): CreditPaymentMethod
     {
-        return $this->data['PaymentMethod'];
-    }
-
-    /**
-     * 交易類別中文名稱
-     */
-    public function paymentMethodName(): string
-    {
-        return $this->paymentMethods[$this->data['PaymentMethod']] ?? $this->data['PaymentMethod'];
+        return CreditPaymentMethod::from($this->data['PaymentMethod']);
     }
 
     /**

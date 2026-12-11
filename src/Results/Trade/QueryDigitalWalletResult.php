@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\CaptureStatus;
 use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Enums\RefundStatus;
@@ -9,23 +10,6 @@ use Ycs77\NewebPay\Results\Result;
 
 class QueryDigitalWalletResult extends Result
 {
-    /**
-     * 交易類別中英文名稱對照
-     */
-    protected $paymentMethods = [
-        'LINEPAY' => 'LINE Pay 付款',
-        'ESUNWALLET' => '玉山 Wallet',
-        'TAIWANPAY' => '台灣 Pay',
-    ];
-
-    /**
-     * 收單金融機構中英文名稱對照
-     */
-    protected $authBanks = [
-        'Linepay' => 'LINE Pay',
-        'Esun' => '玉山銀行',
-    ];
-
     /**
      * 金融機構回應碼
      */
@@ -82,10 +66,6 @@ class QueryDigitalWalletResult extends Result
 
     /**
      * 交易類別
-     *
-     * * **LINEPAY**: LINE Pay 付款
-     * * **ESUNWALLET**: 玉山 Wallet
-     * * **TAIWANPAY**: 台灣 Pay
      */
     public function paymentMethod(): PaymentType
     {
@@ -93,30 +73,11 @@ class QueryDigitalWalletResult extends Result
     }
 
     /**
-     * 交易類別中文名稱
-     */
-    public function paymentMethodName(): string
-    {
-        return $this->paymentMethods[$this->data['PaymentMethod']] ?? $this->data['PaymentMethod'];
-    }
-
-    /**
      * 收單金融機構
-     *
-     * * **Linepay**: LINE Pay
-     * * **Esun**: 玉山銀行
      */
-    public function authBank(): string
+    public function authBank(): AuthBank
     {
-        return $this->data['AuthBank'];
-    }
-
-    /**
-     * 收單金融機構中文名稱
-     */
-    public function authBankName(): string
-    {
-        return $this->authBanks[$this->data['AuthBank']] ?? $this->data['AuthBank'];
+        return AuthBank::from($this->data['AuthBank']);
     }
 
     /**

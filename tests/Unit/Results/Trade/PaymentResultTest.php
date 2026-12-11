@@ -1,5 +1,9 @@
 <?php
 
+use Ycs77\NewebPay\Enums\AuthBank;
+use Ycs77\NewebPay\Enums\BarcodePayStore;
+use Ycs77\NewebPay\Enums\CreditPaymentMethod;
+use Ycs77\NewebPay\Enums\CryptoCurrency;
 use Ycs77\NewebPay\Enums\EzPayChannel;
 use Ycs77\NewebPay\Enums\LgsTradeType;
 use Ycs77\NewebPay\Enums\LgsType;
@@ -106,8 +110,8 @@ test('PaymentResult → 解析信用卡付款', function () {
         ->and($result->hasEzPay())->toBeFalse()
         ->and($result->hasEsunWallet())->toBeFalse()
         ->and($result->hasTaiwanPay())->toBeFalse();
-    expect($credit->authBank())->toBe('CTBC')
-        ->and($credit->authBankName())->toBe('中國信託銀行')
+    expect($credit->authBank())->toBe(AuthBank::CTBC)
+        ->and($credit->authBank()->label())->toBe('中國信託銀行')
         ->and($credit->respondCode())->toBe('00')
         ->and($credit->auth())->toBe('222111')
         ->and($credit->card6No())->toBe('400022')
@@ -117,7 +121,7 @@ test('PaymentResult → 解析信用卡付款', function () {
         ->and($credit->instEach())->toBe(0)
         ->and($credit->ECI())->toBe('')
         ->and($credit->tokenUseStatus())->toBe(TokenUseStatus::NOT_USED)
-        ->and($credit->paymentMethod())->toBe('CREDIT');
+        ->and($credit->paymentMethod())->toBe(CreditPaymentMethod::CREDIT);
 });
 
 test('PaymentResult → 解析 ATM 付款', function () {
@@ -224,7 +228,7 @@ test('PaymentResult → 解析超商代碼付款', function () {
     expect($result->hasStoreCode())->toBeTrue();
     expect($storeCode->codeNo())->toBe('TEST1234567890')
         ->and($storeCode->storeType())->toBe(PaymentStoreType::HI_LIFE)
-        ->and($storeCode->storeTypeName())->toBe('萊爾富')
+        ->and($storeCode->storeType()->label())->toBe('萊爾富')
         ->and($storeCode->storeId())->toBe('S9999');
 });
 
@@ -266,8 +270,8 @@ test('PaymentResult → 解析超商條碼付款', function () {
         ->and($storeBarcode->barcode2())->toBe('TEST2')
         ->and($storeBarcode->barcode3())->toBe('TEST3')
         ->and($storeBarcode->repayTimes())->toBe(0)
-        ->and($storeBarcode->payStore())->toBe('SEVEN')
-        ->and($storeBarcode->payStoreName())->toBe('7-11');
+        ->and($storeBarcode->payStore())->toBe(BarcodePayStore::SEVEN)
+        ->and($storeBarcode->payStore()->label())->toBe('7-11');
 });
 
 test('PaymentResult → 解析物流付款', function () {
@@ -348,7 +352,7 @@ test('PaymentResult → 解析 ezPay 付款', function () {
     expect($result->hasEzPay())->toBeTrue();
     expect($result->hasCredit())->toBeFalse();
     expect($ezPay->channelId())->toBe(EzPayChannel::ALIPAY)
-        ->and($ezPay->channelName())->toBe('支付寶')
+        ->and($ezPay->channelId()?->label())->toBe('支付寶')
         ->and($ezPay->channelNo())->toBe('NO0000000001');
 });
 
@@ -451,8 +455,8 @@ test('PaymentResult → 解析 BitoPay 付款', function () {
     expect($result->paymentType())->toBe(PaymentType::BITOPAY);
     expect($result->hasBitoPay())->toBeTrue();
     expect($bitoPay->payAmt())->toBe(120);
-    expect($bitoPay->cryptoCurrency())->toBe('USDT');
-    expect($bitoPay->cryptoCurrencyName())->toBe('泰達幣');
+    expect($bitoPay->cryptoCurrency())->toBe(CryptoCurrency::USDT);
+    expect($bitoPay->cryptoCurrency()->label())->toBe('泰達幣');
     expect($bitoPay->cryptoAmount())->toBe('3.75');
     expect($bitoPay->cryptoRate())->toBe('32.0');
 });

@@ -18,4 +18,15 @@ enum TradeStatus: int
 
     /** 退款 */
     case REFUNDED = 6;
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::UNPAID => '未付款',
+            self::PAID => '付款成功',
+            self::FAILED => '付款失敗',
+            self::CANCELED => '取消付款',
+            self::REFUNDED => '退款',
+        };
+    }
 }

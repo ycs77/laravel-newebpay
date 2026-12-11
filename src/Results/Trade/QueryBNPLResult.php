@@ -10,14 +10,6 @@ use Ycs77\NewebPay\Results\Result;
 class QueryBNPLResult extends Result
 {
     /**
-     * 交易類別中英文名稱對照
-     */
-    protected $paymentMethods = [
-        'AFTEE' => 'AFTEE 先享後付',
-        'OPPAY' => '大哥付你分期',
-    ];
-
-    /**
      * 金融機構回應碼
      */
     public function respondCode(): ?string
@@ -82,21 +74,10 @@ class QueryBNPLResult extends Result
 
     /**
      * 交易類別
-     *
-     * * **AFTEE**: AFTEE 先享後付
-     * * **OPPAY**: 大哥付你分期
      */
     public function paymentMethod(): PaymentType
     {
         return PaymentType::from($this->data['PaymentMethod']);
-    }
-
-    /**
-     * 交易類別中文名稱
-     */
-    public function paymentMethodName(): string
-    {
-        return $this->paymentMethods[$this->data['PaymentMethod']] ?? $this->data['PaymentMethod'];
     }
 
     /**

@@ -15,4 +15,14 @@ enum PeriodType: string
 
     /** 每年 */
     case YEARLY = 'Y';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::EVERY_FEW_DAYS => '固定天期制',
+            self::WEEKLY => '每週',
+            self::MONTHLY => '每月',
+            self::YEARLY => '每年',
+        };
+    }
 }

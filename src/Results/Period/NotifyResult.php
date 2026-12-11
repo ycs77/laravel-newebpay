@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Period;
 
+use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Results\BaseResult;
 use Ycs77\NewebPay\Results\Concerns;
 
@@ -9,18 +10,6 @@ class NotifyResult extends BaseResult
 {
     use Concerns\HasMerchantID;
     use Concerns\HasOrderNo;
-
-    /**
-     * 收單金融機構中英文名稱對照
-     */
-    protected $authBanks = [
-        'Esun' => '玉山銀行',
-        'Taishin' => '台新銀行',
-        'NCCC' => '聯合信用卡中心',
-        'CathayBK' => '國泰世華銀行',
-        'CTBC' => '中國信託銀行',
-        'UBOT' => '聯邦銀行',
-    ];
 
     /**
      * {@inheritDoc}
@@ -97,19 +86,9 @@ class NotifyResult extends BaseResult
     /**
      * 收單金融機構
      */
-    public function authBank(): string
+    public function authBank(): AuthBank
     {
-        return $this->result['AuthBank'];
-    }
-
-    /**
-     * 收單金融機構中文名稱
-     */
-    public function authBankName(): string
-    {
-        $authBank = $this->result['AuthBank'];
-
-        return $this->authBanks[$authBank] ?? $authBank;
+        return AuthBank::from($this->result['AuthBank']);
     }
 
     /**
