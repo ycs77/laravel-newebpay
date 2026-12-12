@@ -22,6 +22,14 @@ Route::post('/pay', function () {
 
 付款方式預設全數關閉，必須以 `withCredit()`、`withAtmTransfer()`、`withWebAtm()`、`withLinePay()`、`withCvsCode()` 或其他對應 `with…()` 方法明確開啟。信用卡分期、銀行與物流選項使用套件提供的 Enum。
 
+### 訂單細項
+
+- 啟用 AFTEE 先享後付、大哥付你分期時，必須提供訂單細項。
+- 單筆用 `withItem(name: '商品', amount: 100, type: ItemType::PRODUCT, orderNo: 'Item001')`；批次用 `withItems()`，每筆陣列使用相同鍵名，皆為追加。`ItemType` 位於 `Ycs77\NewebPay\Enums`。
+- `amount` 可正可負，加總須等於 `withAmount()` 的訂單總金額；同一訂單內的品項 `orderNo` 不得重複。
+- 仍需設定 `withAmount()` 與 `withItemDescription()`；品項直接傳原始資料，JSON 與加密由套件處理。
+- LINE Pay 加贈點數活動：提供 `linePayActiveCode`，搭配 `linePayActiveAmount`（定率銷售金額）或 `linePayActiveQuantity`（定額組合數量）。兩者預設為 `0`，設定活動時恰好一個大於 `0`，另一個維持 `0`。
+
 ## callback 與 notify
 
 - 即時付款完成後可導回 `ReturnURL`；ATM、超商等非即時付款以 `NotifyURL` 通知。

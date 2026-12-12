@@ -36,7 +36,7 @@ test('MPG 金流 → 進階功能', function () {
         'MerchantID' => 'TestMerchantID1234',
         'RespondType' => 'JSON',
         'TimeStamp' => Carbon::now()->timestamp,
-        'Version' => '2.0',
+        'Version' => '2.2',
         'LangType' => 'en',
         'MerchantOrderNo' => 'Order001',
         'Amt' => 1050,

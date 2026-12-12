@@ -310,6 +310,77 @@ NewebPay::payment()
     ->submit();
 ```
 
+#### 訂單細項
+
+訂單細項可透過 `withItem()` 新增單筆品項，或使用 `withItems()` 批次新增，啟用 AFTEE 先享後付、大哥付你分期時必填：
+
+```php
+use Ycs77\NewebPay\Enums\ItemType;
+
+$payment = NewebPay::payment()
+    ...
+
+    // 新增單筆品項
+    ->withItem(name: '電競筆電', amount: 10, type: ItemType::PRODUCT, orderNo: '20260319001')
+
+    // 批次新增品項
+    ->withItems([
+        [
+            'name' => '藍牙喇叭',
+            'amount' => 30,
+            'type' => ItemType::PRODUCT,
+            'orderNo' => '20260319002',
+        ],
+        [
+            'name' => '藍牙耳機',
+            'amount' => 20,
+            'type' => ItemType::PRODUCT,
+            'orderNo' => '20260319003',
+        ],
+    ])
+    ->submit();
+```
+
+LINE Pay 加贈點數活動-定率合作，指定符合活動的銷售金額：
+
+```php
+->withItem(
+    name: '電競筆電',
+    amount: 10000,
+    type: ItemType::PRODUCT,
+    orderNo: 'Item001',
+    linePayActiveCode: 'Campaign001',
+    linePayActiveAmount: 10000,
+)
+```
+
+LINE Pay 加贈點數活動-定額合作，指定符合活動的組合數量：
+
+```php
+->withItem(
+    name: '藍牙耳機',
+    amount: 2000,
+    type: ItemType::PRODUCT,
+    orderNo: 'Item002',
+    linePayActiveCode: 'Campaign002',
+    linePayActiveQuantity: 2,
+)
+```
+
+品項欄位說明：
+
+- **name**: 品項名稱
+- **amount**: 品項金額，可為正或負整數。全部的品項金額加總需等於訂單總金額，如金額不符將會被拒絕交易。
+- **type**: 品項性質
+  - **PRODUCT**: 一般商品
+  - **TICKET**: 票券
+  - **STORED_VALUE**: 儲值金
+  - **DISCOUNT**: 折扣
+- **orderNo**: 品項編號，同一訂單中的品項編號不得重複。
+- **linePayActiveCode**: LINE Pay 加贈點數活動代碼，選填。
+- **linePayActiveAmount**: 定率合作的銷售金額，預設為 `0`。
+- **linePayActiveQuantity**: 定額合作的組合數量，預設為 `0`。
+
 #### BitoPay
 
 啟用 BitoPay 功能，支援泰達幣（USDT）、USD Coin（USDC）：
@@ -1420,7 +1491,7 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.1.5 (2024/08/26)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.1.6 (2024/10/18)
 - 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/8/17)
 
 ## 相關專案

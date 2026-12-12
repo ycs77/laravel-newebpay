@@ -4,6 +4,7 @@ namespace Ycs77\NewebPay\Builders\Trade;
 
 use DateTimeInterface;
 use Illuminate\Http\Response;
+use InvalidArgumentException;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
@@ -11,6 +12,7 @@ use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
+use Ycs77\NewebPay\Enums\ItemType;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
@@ -100,6 +102,83 @@ final class MPGBuilder extends Builder
     public function withItemDescription(string $description): self
     {
         $this->options->itemDescription = $description;
+
+        return $this;
+    }
+
+    /**
+     * 新增單筆品項
+     *
+     * 啟用 AFTEE 先享後付、大哥付你分期時必須提供訂單品項。
+     *
+     * @throws InvalidArgumentException
+     */
+    public function withItem(
+        string $name,
+        int $amount,
+        ItemType $type,
+        string $orderNo,
+        ?string $linePayActiveCode = null,
+        int $linePayActiveAmount = 0,
+        int $linePayActiveQuantity = 0,
+    ): self {
+        if ($linePayActiveAmount < 0 || $linePayActiveQuantity < 0) {
+            throw new InvalidArgumentException('LINE Pay 活動金額與數量不可小於 0。');
+        }
+
+        if ($linePayActiveAmount > 0 && $linePayActiveQuantity > 0) {
+            throw new InvalidArgumentException('LINE Pay 活動金額與數量不可同時大於 0。');
+        }
+
+        $hasActivity = $linePayActiveCode !== null && $linePayActiveCode !== '';
+        if ($hasActivity !== ($linePayActiveAmount > 0 || $linePayActiveQuantity > 0)) {
+            throw new InvalidArgumentException('LINE Pay 活動代碼與大於 0 的活動金額或數量必須一併提供。');
+        }
+
+        $item = [
+            'ItemName' => $name,
+            'ItemAmt' => $amount,
+            'ItemType' => $type->value,
+            'ItemOrderNo' => $orderNo,
+        ];
+
+        if ($hasActivity) {
+            $item['LinepayActiveCode'] = $linePayActiveCode;
+            $item['LinepayActiveAmount'] = $linePayActiveAmount;
+            $item['LinepayActiveQuantity'] = $linePayActiveQuantity;
+        }
+
+        $this->options->items[] = $item;
+
+        return $this;
+    }
+
+    /**
+     * 批次新增訂單品項
+     *
+     * @param  array<int, array{
+     *     name: string,
+     *     amount: int,
+     *     type: ItemType,
+     *     orderNo: string,
+     *     linePayActiveCode?: string|null,
+     *     linePayActiveAmount?: int,
+     *     linePayActiveQuantity?: int
+     * }>  $items
+     */
+    public function withItems(array $items): self
+    {
+        foreach ($items as $item) {
+            $this->withItem(
+                name: $item['name'],
+                amount: $item['amount'],
+                type: $item['type'],
+                orderNo: $item['orderNo'],
+                linePayActiveCode: $item['linePayActiveCode'] ?? null,
+                linePayActiveAmount: $item['linePayActiveAmount'] ?? 0,
+                linePayActiveQuantity: $item['linePayActiveQuantity'] ?? 0,
+            );
+        }
 
         return $this;
     }

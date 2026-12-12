@@ -17,7 +17,7 @@ final class MPGOptions extends Options
 {
     public string $merchantId = '';
 
-    public string $version = '2.0';
+    public string $version = '2.2';
 
     public ?LangType $lang = null;
 
@@ -26,6 +26,17 @@ final class MPGOptions extends Options
     public int $amount = 0;
 
     public string $itemDescription = '';
+
+    /** @var array<int, array{
+     *     ItemName: string,
+     *     ItemAmt: int,
+     *     ItemType: int,
+     *     ItemOrderNo: string,
+     *     LinepayActiveCode?: string,
+     *     LinepayActiveAmount?: int,
+     *     LinepayActiveQuantity?: int
+     * }> */
+    public array $items = [];
 
     public ?int $tradeLimit = null;
 
@@ -239,6 +250,14 @@ final class MPGOptions extends Options
         }
         if ($this->barcode) {
             $tradeData['BARCODE'] = 1;
+        }
+
+        // 訂單細項
+        if ($this->items !== []) {
+            $tradeData['OrderDetail'] = json_encode(
+                $this->items,
+                JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+            );
         }
 
         return [

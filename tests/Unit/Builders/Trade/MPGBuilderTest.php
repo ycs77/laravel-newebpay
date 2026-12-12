@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CVSCOM;
+use Ycs77\NewebPay\Enums\ItemType;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
@@ -56,7 +57,7 @@ test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', funct
         'MerchantID' => 'TestMerchantID1234',
         'RespondType' => 'JSON',
         'TimeStamp' => Carbon::now()->timestamp,
-        'Version' => '2.0',
+        'Version' => '2.2',
         'LangType' => 'zh-tw',
         'MerchantOrderNo' => 'Order001',
         'Amt' => 1050,
@@ -472,6 +473,39 @@ test('MPGBuilder → 啟用 B2B 超商大宗寄倉', function () {
         ->onPreparedOptions(function (Options $options) {
             $tradeInfo = $options->toArray()['TradeInfo'];
             expect($tradeInfo)->toHaveKey('LgsType', 'B2C');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → LINE Pay 活動明細設定', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withItem('一般商品', 100, ItemType::PRODUCT, 'Item001')
+        ->withItem('定率商品', 100, ItemType::PRODUCT, 'Item002', linePayActiveCode: 'Campaign001', linePayActiveAmount: 100)
+        ->withItems([
+            [
+                'name' => '定額商品',
+                'amount' => 100,
+                'type' => ItemType::PRODUCT,
+                'orderNo' => 'Item003',
+                'linePayActiveCode' => 'Campaign002',
+                'linePayActiveQuantity' => 2,
+            ],
+        ])
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+
+            expect(json_decode($tradeInfo['OrderDetail'], true, 512, JSON_THROW_ON_ERROR))->toBe([
+                ['ItemName' => '一般商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item001'],
+                [
+                    'ItemName' => '定率商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item002',
+                    'LinepayActiveCode' => 'Campaign001', 'LinepayActiveAmount' => 100, 'LinepayActiveQuantity' => 0,
+                ],
+                [
+                    'ItemName' => '定額商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item003',
+                    'LinepayActiveCode' => 'Campaign002', 'LinepayActiveAmount' => 0, 'LinepayActiveQuantity' => 2,
+                ],
+            ]);
         })
         ->submit();
 });
