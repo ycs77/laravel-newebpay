@@ -3,7 +3,7 @@
 namespace Ycs77\NewebPay\Options\CreditCard;
 
 use Carbon\Carbon;
-use Ycs77\NewebPay\Enums\IndexType;
+use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\Options;
 
 final class RefundOptions extends Options
@@ -14,7 +14,7 @@ final class RefundOptions extends Options
 
     public string $orderNo = '';
 
-    public IndexType $indexType = IndexType::MERCHANT_ORDER_NO;
+    public CreditCardIndexType $indexType = CreditCardIndexType::MERCHANT_ORDER_NO;
 
     public string $tradeNo = '';
 

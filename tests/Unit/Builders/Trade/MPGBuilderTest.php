@@ -6,7 +6,7 @@ use Ycs77\NewebPay\Builders\Trade\MPGBuilder;
 use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
-use Ycs77\NewebPay\Enums\Bank;
+use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CVSCOM;
 use Ycs77\NewebPay\Enums\LangType;
@@ -249,11 +249,11 @@ test('MPGBuilder → 啟用 ATM 轉帳（withAtmTransfer）', function () {
         ->submit();
 });
 
-test('MPGBuilder → 指定單個轉帳銀行（withBank）', function () {
+test('MPGBuilder → 指定單個轉帳銀行（withAtmBank）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)
         ->withAtmTransfer()
-        ->withBank(Bank::BOT)
+        ->withAtmBank(AtmBank::BOT)
         ->onPreparedOptions(function (Options $options) {
             $tradeInfo = $options->toArray()['TradeInfo'];
             expect($tradeInfo)->toHaveKey('BankType', 'BOT');
@@ -261,11 +261,11 @@ test('MPGBuilder → 指定單個轉帳銀行（withBank）', function () {
         ->submit();
 });
 
-test('MPGBuilder → 指定多個轉帳銀行（withBank array）', function () {
+test('MPGBuilder → 指定多個轉帳銀行（withAtmBank array）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)
         ->withAtmTransfer()
-        ->withBank([Bank::BOT, Bank::HNCB])
+        ->withAtmBank([AtmBank::BOT, AtmBank::HNCB])
         ->onPreparedOptions(function (Options $options) {
             $tradeInfo = $options->toArray()['TradeInfo'];
             expect($tradeInfo)->toHaveKey('BankType', 'BOT,HNCB');
@@ -276,7 +276,7 @@ test('MPGBuilder → 指定多個轉帳銀行（withBank array）', function () 
 test('MPGBuilder → 啟用國民旅遊卡（withNationalTravelCard）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withNationalTravelCard(NTCBLocate::HsinchuCity, '2020-01-01', '2020-01-01')
+        ->withNationalTravelCard(NTCBLocate::HSINCHU_CITY, '2020-01-01', '2020-01-01')
         ->onPreparedOptions(function (Options $options) {
             $tradeInfo = $options->toArray()['TradeInfo'];
             expect($tradeInfo)->toHaveKey('NTCB', 1);

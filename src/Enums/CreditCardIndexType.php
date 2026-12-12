@@ -2,7 +2,7 @@
 
 namespace Ycs77\NewebPay\Enums;
 
-enum IndexType: int
+enum CreditCardIndexType: int
 {
     /** 商店訂單編號 */
     case MERCHANT_ORDER_NO = 1;

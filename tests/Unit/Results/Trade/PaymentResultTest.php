@@ -4,10 +4,10 @@ use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\BarcodePayStore;
 use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\CryptoCurrency;
+use Ycs77\NewebPay\Enums\CVSStoreType;
 use Ycs77\NewebPay\Enums\EzPayChannel;
 use Ycs77\NewebPay\Enums\LgsTradeType;
 use Ycs77\NewebPay\Enums\LgsType;
-use Ycs77\NewebPay\Enums\PaymentStoreType;
 use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Enums\TokenUseStatus;
 use Ycs77\NewebPay\Results\Trade\PaymentResult;
@@ -227,7 +227,7 @@ test('PaymentResult → 解析超商代碼付款', function () {
     expect($result->paymentType())->toBe(PaymentType::CVS);
     expect($result->hasStoreCode())->toBeTrue();
     expect($storeCode->codeNo())->toBe('TEST1234567890')
-        ->and($storeCode->storeType())->toBe(PaymentStoreType::HI_LIFE)
+        ->and($storeCode->storeType())->toBe(CVSStoreType::HI_LIFE)
         ->and($storeCode->storeType()->label())->toBe('萊爾富')
         ->and($storeCode->storeId())->toBe('S9999');
 });

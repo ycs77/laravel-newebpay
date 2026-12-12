@@ -2,7 +2,7 @@
 
 namespace Ycs77\NewebPay\Enums;
 
-enum Bank: string
+enum AtmBank: string
 {
     /** 支援所有指定銀行 */
     case ALL = 'all';

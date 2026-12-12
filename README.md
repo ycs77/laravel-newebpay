@@ -248,19 +248,22 @@ NewebPay::payment()
     ->submit();
 ```
 
-WebATM 與 ATM 轉帳可用 `withBank()` 指定顯示於付款頁上的轉帳銀行（此參數為兩者共用，無法個別分開指定），可傳單一 `Bank` 或陣列：
+WebATM 與 ATM 轉帳可用 `withAtmBank()` 指定顯示於付款頁上的轉帳銀行（此參數為兩者共用，無法個別分開指定），可傳單一 `AtmBank` 或陣列：
 
 ```php
-use Ycs77\NewebPay\Enums\Bank;
+use Ycs77\NewebPay\Enums\AtmBank;
 
 NewebPay::payment()
     ...
     ->withAtmTransfer()
-    ->withBank([Bank::BOT, Bank::HNCB]) // 台灣銀行、華南銀行
+    ->withAtmBank([
+        AtmBank::BOT,   // 台灣銀行
+        AtmBank::HNCB,  // 華南銀行
+    ])
     ->submit();
 ```
 
-可用的銀行有 `Bank::BOT`（台灣銀行）、`Bank::HNCB`（華南銀行）。若未設定，預設會顯示所有銀行選項。
+可用的銀行有 `AtmBank::BOT`（台灣銀行）、`AtmBank::HNCB`（華南銀行）。若未設定，預設會顯示所有銀行選項。
 
 > [!NOTE]
 > 每日 00:00~01:00 為第一銀行例行維護時間，此區間內不會顯示第一銀行選項；若此時僅指定第一銀行一家，將回應 `MPG01027` 錯誤代碼。
@@ -274,7 +277,7 @@ use Ycs77\NewebPay\Enums\NTCBLocate;
 
 NewebPay::payment()
     ...
-    ->withNationalTravelCard(NTCBLocate::HsinchuCity, '2020-01-01', '2020-12-31')
+    ->withNationalTravelCard(NTCBLocate::HSINCHU_CITY, '2020-01-01', '2020-12-31')
     ->submit();
 ```
 
@@ -578,10 +581,10 @@ if ($result->hasAtm()) {
 ```php
 if ($result->hasStoreCode()) {
     $storeCode = $result->storeCode();
-    $storeCode->codeNo()         // 繳費代碼：'TEST1234567890'
-    $storeCode->storeType()      // 繳費門市類別：PaymentStoreType::HI_LIFE
+    $storeCode->codeNo()              // 繳費代碼：'TEST1234567890'
+    $storeCode->storeType()           // 繳費門市類別：CVSStoreType::HI_LIFE
     $storeCode->storeType()->label()  // 繳費超商中文名稱：'萊爾富'
-    $storeCode->storeId()        // 繳費門市代號：'S9999'
+    $storeCode->storeId()             // 繳費門市代號：'S9999'
 }
 ```
 

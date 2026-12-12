@@ -4,7 +4,7 @@ namespace Ycs77\NewebPay\Options\Trade;
 
 use Carbon\Carbon;
 use DateTimeInterface;
-use Ycs77\NewebPay\Enums\Bank;
+use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
@@ -57,7 +57,7 @@ final class MPGOptions extends Options
 
     public bool $atmTransfer = false;
 
-    public Bank|array|null $bank = null;
+    public AtmBank|array|null $bank = null;
 
     public bool $nationalTravelCard = false;
 
@@ -177,12 +177,12 @@ final class MPGOptions extends Options
         if ($this->atmTransfer) {
             $tradeData['VACC'] = 1;
         }
-        if ($this->bank instanceof Bank &&
-            $this->bank !== Bank::ALL ||
+        if ($this->bank instanceof AtmBank &&
+            $this->bank !== AtmBank::ALL ||
             is_array($this->bank)
         ) {
             $tradeData['BankType'] = collect($this->bank)
-                ->map(fn (Bank $inst) => $inst->value)
+                ->map(fn (AtmBank $inst) => $inst->value)
                 ->join(',');
         }
         if ($this->nationalTravelCard) {

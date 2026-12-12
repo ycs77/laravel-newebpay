@@ -2,7 +2,7 @@
 
 namespace Ycs77\NewebPay\Enums;
 
-enum PaymentStoreType: int
+enum CVSStoreType: int
 {
     /** 7-ELEVEN */
     case SEVEN_ELEVEN = 1;

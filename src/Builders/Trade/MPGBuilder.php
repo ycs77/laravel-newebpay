@@ -7,7 +7,7 @@ use Illuminate\Http\Response;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
-use Ycs77\NewebPay\Enums\Bank;
+use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
@@ -311,10 +311,10 @@ final class MPGBuilder extends Builder
      *
      * WebATM 與 ATM 轉帳可供付款人選擇轉帳銀行，將顯示於 MPG 頁上。為共用此參數值，無法個別分開指定。
      *
-     * - **Bank::BOT**        台灣銀行
-     * - **Bank::HNCB**       華南銀行
+     * - **AtmBank::BOT**        台灣銀行
+     * - **AtmBank::HNCB**       華南銀行
      *
-     * 使用陣列指定 1 個以上的銀行，例如：`[Bank::BOT, Bank::HNCB]`。
+     * 使用陣列指定 1 個以上的銀行，例如：`[AtmBank::BOT, AtmBank::HNCB]`。
      *
      * 若未設定此參數，則預設會顯示所有銀行選項。
      *
@@ -322,9 +322,9 @@ final class MPGBuilder extends Builder
      * ［第一銀行］的選項，若商店在此時間區間僅指定第一銀行一家銀行，將會回應
      * ［MPG01027］的錯誤代碼。
      *
-     * @param  Bank|array  $bank  轉帳銀行
+     * @param  AtmBank|array  $bank  轉帳銀行
      */
-    public function withBank(Bank|array $bank): self
+    public function withAtmBank(AtmBank|array $bank): self
     {
         $this->options->bank = $bank;
 

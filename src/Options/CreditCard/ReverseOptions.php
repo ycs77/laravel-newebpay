@@ -3,7 +3,7 @@
 namespace Ycs77\NewebPay\Options\CreditCard;
 
 use Carbon\Carbon;
-use Ycs77\NewebPay\Enums\IndexType;
+use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\Options;
 
 final class ReverseOptions extends Options
@@ -16,7 +16,7 @@ final class ReverseOptions extends Options
 
     public ?string $tradeNo = null;
 
-    public IndexType $indexType = IndexType::MERCHANT_ORDER_NO;
+    public CreditCardIndexType $indexType = CreditCardIndexType::MERCHANT_ORDER_NO;
 
     public function toArray()
     {

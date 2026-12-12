@@ -5,80 +5,80 @@ namespace Ycs77\NewebPay\Enums;
 enum NTCBLocate: string
 {
     /** 台北市 */
-    case TaipeiCity = '001';
+    case TAIPEI_CITY = '001';
 
     /** 基隆市 */
-    case KeelungCity = '002';
+    case KEELUNG_CITY = '002';
 
     /** 新北市 */
-    case NewTaipeiCity = '003';
+    case NEW_TAIPEI_CITY = '003';
 
     /** 宜蘭縣 */
-    case YilanCounty = '004';
+    case YILAN_COUNTY = '004';
 
     /** 新竹市 */
-    case HsinchuCity = '005';
+    case HSINCHU_CITY = '005';
 
     /** 新竹縣 */
-    case HsinchuCounty = '006';
+    case HSINCHU_COUNTY = '006';
 
     /** 桃園縣 */
-    case TaoyuanCity = '007';
+    case TAOYUAN_CITY = '007';
 
     /** 苗栗縣 */
-    case MiaoliCounty = '008';
+    case MIAOLI_COUNTY = '008';
 
     /** 台中市 */
-    case TaichungCity = '009';
+    case TAICHUNG_CITY = '009';
 
     /** 彰化縣 */
-    case ChanghuaCounty = '011';
+    case CHANGHUA_COUNTY = '011';
 
     /** 南投縣 */
-    case NantouCounty = '012';
+    case NANTOU_COUNTY = '012';
 
     /** 嘉義市 */
-    case ChiayiCity = '013';
+    case CHIAYI_CITY = '013';
 
     /** 嘉義縣 */
-    case ChiayiCounty = '014';
+    case CHIAYI_COUNTY = '014';
 
     /** 雲林縣 */
-    case YunlinCounty = '015';
+    case YUNLIN_COUNTY = '015';
 
     /** 台南市 */
-    case TainanCity = '016';
+    case TAINAN_CITY = '016';
 
     /** 高雄市 */
-    case KaohsiungCity = '018';
+    case KAOHSIUNG_CITY = '018';
 
     /** 屏東縣 */
-    case PingtungCounty = '020';
+    case PINGTUNG_COUNTY = '020';
 
     /** 台東縣 */
-    case TaitungCounty = '021';
+    case TAITUNG_COUNTY = '021';
 
     /** 花蓮縣 */
-    case HualienCounty = '022';
+    case HUALIEN_COUNTY = '022';
 
     /** 澎湖縣 */
-    case PenghuCounty = '023';
+    case PENGHU_COUNTY = '023';
 
     /** 金門縣 */
-    case KinmenCounty = '024';
+    case KINMEN_COUNTY = '024';
 
     /** 連江縣 */
-    case LienchiangCounty = '025';
+    case LIENCHIANG_COUNTY = '025';
 
     /** 南海諸島 */
-    case SouthChinaSeaIslands = '026';
+    case SOUTH_CHINA_SEA_ISLANDS = '026';
 
     /** 釣魚台列嶼 */
-    case DiaoyutaiIslets = '027';
+    case DIAOYUTAI_ISLETS = '027';
 
     /** 屏東縣琉球鄉離島 */
-    case LiuqiuTownship = '028';
+    case LIUQIU_TOWNSHIP = '028';
 
     /** 台東縣綠島、蘭嶼 */
-    case GreenIslandAndOrchidIsland = '029';
+    case GREEN_ISLAND_AND_ORCHID_ISLAND = '029';
 }

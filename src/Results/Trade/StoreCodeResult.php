@@ -2,7 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
-use Ycs77\NewebPay\Enums\PaymentStoreType;
+use Ycs77\NewebPay\Enums\CVSStoreType;
 use Ycs77\NewebPay\Results\Result;
 
 class StoreCodeResult extends Result
@@ -18,9 +18,9 @@ class StoreCodeResult extends Result
     /**
      * 繳費門市類別
      */
-    public function storeType(): PaymentStoreType
+    public function storeType(): CVSStoreType
     {
-        return PaymentStoreType::from((int) $this->data['StoreType']);
+        return CVSStoreType::from((int) $this->data['StoreType']);
     }
 
     /**

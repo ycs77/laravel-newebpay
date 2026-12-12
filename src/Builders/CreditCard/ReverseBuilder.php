@@ -5,7 +5,7 @@ namespace Ycs77\NewebPay\Builders\CreditCard;
 use InvalidArgumentException;
 use Ycs77\NewebPay\Attributes\Resource;
 use Ycs77\NewebPay\Builders\Builder;
-use Ycs77\NewebPay\Enums\IndexType;
+use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\CreditCard\ReverseOptions;
 use Ycs77\NewebPay\Resources\CreditCard as CreditCardResource;
 use Ycs77\NewebPay\Results\CreditCard\ReverseResult;
@@ -43,7 +43,7 @@ final class ReverseBuilder extends Builder
         }
 
         $this->options->orderNo = $orderNo;
-        $this->options->indexType = IndexType::MERCHANT_ORDER_NO;
+        $this->options->indexType = CreditCardIndexType::MERCHANT_ORDER_NO;
 
         return $this;
     }
@@ -60,7 +60,7 @@ final class ReverseBuilder extends Builder
         }
 
         $this->options->tradeNo = $tradeNo;
-        $this->options->indexType = IndexType::TRADE_NO;
+        $this->options->indexType = CreditCardIndexType::TRADE_NO;
 
         return $this;
     }
