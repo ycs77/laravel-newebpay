@@ -16,6 +16,9 @@ enum CreditInst: int
     /** 分 6 期 */
     case P6 = 6;
 
+    /** 分 8 期（限閘道商店使用） */
+    case P8 = 8;
+
     /** 分 12 期 */
     case P12 = 12;
 
