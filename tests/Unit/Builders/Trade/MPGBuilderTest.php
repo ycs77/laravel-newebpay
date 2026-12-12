@@ -389,6 +389,17 @@ test('MPGBuilder → 啟用台灣 Pay（withTaiwanPay）', function () {
         ->submit();
 });
 
+test('MPGBuilder → 電子支付 QR Code 模式（withWalletQRCode）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withWalletQRCode()
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('WalletDisplayMode', 1);
+        })
+        ->submit();
+});
+
 test('MPGBuilder → 啟用 BitoPay（withBitoPay）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)

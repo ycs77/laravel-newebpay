@@ -16,6 +16,7 @@ use Ycs77\NewebPay\Enums\ItemType;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
+use Ycs77\NewebPay\Enums\WalletDisplayMode;
 use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Options\Trade\MPGOptions;
 use Ycs77\NewebPay\Url\PrependAppUrl;
@@ -508,6 +509,19 @@ final class MPGBuilder extends Builder
     public function withTaiwanPay(bool $enabled = true): self
     {
         $this->options->taiwanPay = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * 固定顯示電子支付 QR Code
+     *
+     * 適用於 LINE Pay、玉山 Wallet、台灣 Pay，不會啟用這些付款方式。
+     * 設為 false 時依裝置自動選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。
+     */
+    public function withWalletQRCode(): self
+    {
+        $this->options->walletDisplayMode = WalletDisplayMode::QR_CODE;
 
         return $this;
     }

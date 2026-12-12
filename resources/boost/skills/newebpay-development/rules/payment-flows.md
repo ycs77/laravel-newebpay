@@ -22,6 +22,11 @@ Route::post('/pay', function () {
 
 付款方式預設全數關閉，必須以 `withCredit()`、`withAtmTransfer()`、`withWebAtm()`、`withLinePay()`、`withCvsCode()` 或其他對應 `with…()` 方法明確開啟。信用卡分期、銀行與物流選項使用套件提供的 Enum。
 
+### 電子支付 QR Code
+
+- LINE Pay、玉山 Wallet、台灣 Pay 預設依裝置選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。
+- 呼叫 `withWalletQRCode()` 可讓所有裝置固定顯示 QR Code。付款方式仍須以 `withLinePay()`、`withEsunWallet()` 或 `withTaiwanPay()` 另行啟用。
+
 ### 訂單細項
 
 - 啟用 AFTEE 先享後付、大哥付你分期時，必須提供訂單細項。

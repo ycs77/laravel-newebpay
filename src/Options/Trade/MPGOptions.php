@@ -11,6 +11,7 @@ use Ycs77\NewebPay\Enums\CVSCOM;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
+use Ycs77\NewebPay\Enums\WalletDisplayMode;
 use Ycs77\NewebPay\Options\Options;
 
 final class MPGOptions extends Options
@@ -96,6 +97,8 @@ final class MPGOptions extends Options
 
     public bool $taiwanPay = false;
 
+    public ?WalletDisplayMode $walletDisplayMode = null;
+
     public bool $bitoPay = false;
 
     public bool $ezPay = false;
@@ -137,6 +140,7 @@ final class MPGOptions extends Options
             'OrderComment' => $this->orderComment,
             'TokenTerm' => $this->creditRememberIdentifier,
             'TokenTermDemand' => $this->creditRememberDemand?->value,
+            'WalletDisplayMode' => $this->walletDisplayMode?->value,
             'CVSCOM' => $this->cvscom?->value,
             'LgsType' => $this->lgsType?->value,
         ];
@@ -203,7 +207,7 @@ final class MPGOptions extends Options
             $tradeData['NTCBEndDate'] = $this->nationalTravelCardEndDate;
         }
 
-        // 其他支付方式
+        // 電子支付和其他支付方式
         if ($this->applePay) {
             $tradeData['APPLEPAY'] = 1;
         }
