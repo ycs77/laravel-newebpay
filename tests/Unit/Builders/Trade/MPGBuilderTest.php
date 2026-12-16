@@ -485,17 +485,6 @@ test('MPGBuilder → 啟用 BitoPay（withBitoPay）', function () {
         ->submit();
 });
 
-test('MPGBuilder → 啟用簡單付電子錢包（withEzPay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withEzPay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('EZPAY', 1);
-        })
-        ->submit();
-});
-
 test('MPGBuilder → 啟用簡單付微信支付（withEzPayWeChat）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)

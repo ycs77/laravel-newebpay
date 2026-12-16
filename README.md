@@ -449,12 +449,11 @@ NewebPay::payment()
 
 #### ezPay
 
-啟用 ezPay 功能，支援 ezPay 電子錢包、微信支付、支付寶：
+可透過 ezPay 啟用微信支付、支付寶：
 
 ```php
 NewebPay::payment()
     ...
-    ->withEzPay()       // ezPay 電子錢包
     ->withEzPayWeChat() // ezPay 微信支付
     ->withEzPayAlipay() // ezPay 支付寶
     ->submit();
@@ -746,7 +745,7 @@ if ($result->hasLgs()) {
 }
 ```
 
-取得跨境支付回傳（包含 ezPay 電子錢包、ezPay 微信支付、ezPay 支付寶）的詳細資訊：
+取得 ezPay 微信支付或支付寶的跨境交易資訊：
 
 ```php
 if ($result->hasEzPay()) {

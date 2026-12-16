@@ -112,8 +112,6 @@ final class MPGOptions extends Options
 
     public bool $bitoPay = false;
 
-    public bool $ezPay = false;
-
     public bool $ezPayWeChat = false;
 
     public bool $ezPayAlipay = false;
@@ -255,9 +253,6 @@ final class MPGOptions extends Options
         }
         if ($this->bitoPay) {
             $tradeData['BITOPAY'] = 1;
-        }
-        if ($this->ezPay) {
-            $tradeData['EZPAY'] = 1;
         }
         if ($this->ezPayWeChat) {
             $tradeData['EZPWECHAT'] = 1;

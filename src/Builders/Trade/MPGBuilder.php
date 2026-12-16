@@ -580,16 +580,6 @@ final class MPGBuilder extends Builder
     }
 
     /**
-     * 簡單付電子錢包
-     */
-    public function withEzPay(bool $enabled = true): self
-    {
-        $this->options->ezPay = $enabled;
-
-        return $this;
-    }
-
-    /**
      * 簡單付微信支付
      */
     public function withEzPayWeChat(bool $enabled = true): self

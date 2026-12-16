@@ -155,7 +155,7 @@ class PaymentResult extends BaseResult
     /**
      * 款項保管銀行
      *
-     * 如商店是直接與收單機構簽約的閘道模式如：支付寶-玉山銀行、ezPay 電子錢包、LINE Pay，
+     * 如商店是直接與收單機構簽約的閘道模式如：支付寶-玉山銀行、LINE Pay，
      * 當使用信用卡支付時，本欄位的值會以空值回傳。
      */
     public function escrowBank(): ?string
@@ -204,7 +204,7 @@ class PaymentResult extends BaseResult
     }
 
     /**
-     * 跨境支付回傳 (包含簡單付電子錢包、簡單付微信支付、簡單付支付寶)
+     * 跨境支付回傳 (簡單付微信支付、簡單付支付寶)
      */
     public function ezPay(): EzPayResult
     {
