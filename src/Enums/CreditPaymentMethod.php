@@ -25,6 +25,15 @@ enum CreditPaymentMethod: string
     /** 動態貨幣轉換 */
     case DCC = 'DCC';
 
+    /** GooglePay (國外卡) */
+    case GOOGLEPAY_FOREIGN = 'GOOGLEPAY_FOREIGN';
+
+    /** SamsungPay (國外卡) */
+    case SAMSUNGPAY_FOREIGN = 'SAMSUNGPAY_FOREIGN';
+
+    /** ApplePay(國外卡) */
+    case APPLEPAY_FOREIGN = 'APPLEPAY_FOREIGN';
+
     /** 國民旅遊卡 */
     case NTCB = 'NTCB';
 
@@ -38,6 +47,9 @@ enum CreditPaymentMethod: string
             self::GOOGLEPAY => 'GooglePay',
             self::SAMSUNGPAY => 'SamsungPay',
             self::DCC => '動態貨幣轉換',
+            self::GOOGLEPAY_FOREIGN => 'GooglePay (國外卡)',
+            self::SAMSUNGPAY_FOREIGN => 'SamsungPay (國外卡)',
+            self::APPLEPAY_FOREIGN => 'ApplePay(國外卡)',
             self::NTCB => '國民旅遊卡',
         };
     }

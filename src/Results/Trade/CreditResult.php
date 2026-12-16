@@ -129,8 +129,9 @@ class CreditResult extends Result
     /**
      * 外幣金額
      *
-     * * DCC 動態貨幣轉換交易才會回傳的參數
-     * * 註：僅支援台新銀行一次付清之代收商店。
+     * DCC 動態貨幣轉換交易才會回傳的參數。
+     *
+     * 僅支援台新銀行一次付清之代收商店。
      */
     public function dccAmt(): ?float
     {
@@ -140,8 +141,9 @@ class CreditResult extends Result
     /**
      * 匯率
      *
-     * * DCC 動態貨幣轉換交易才會回傳的參數
-     * * 註：僅支援台新銀行一次付清之代收商店。
+     * DCC 動態貨幣轉換交易才會回傳的參數。
+     *
+     * 僅支援台新銀行一次付清之代收商店。
      */
     public function dccRate(): ?float
     {
@@ -151,8 +153,9 @@ class CreditResult extends Result
     /**
      * 風險匯率
      *
-     * * DCC 動態貨幣轉換交易才會回傳的參數
-     * * 註：僅支援台新銀行一次付清之代收商店。
+     * DCC 動態貨幣轉換交易才會回傳的參數。
+     *
+     * 僅支援台新銀行一次付清之代收商店。
      */
     public function dccMarkup(): ?float
     {
@@ -162,10 +165,11 @@ class CreditResult extends Result
     /**
      * 幣別
      *
+     * DCC 動態貨幣轉換交易才會回傳的參數。
+     *
      * 例如：USD、JPY、MOP...
      *
-     * * DCC 動態貨幣轉換交易才會回傳的參數
-     * * 註：僅支援台新銀行一次付清之代收商店。
+     * 僅支援台新銀行一次付清之代收商店。
      */
     public function dccCurrency(): ?string
     {
@@ -175,10 +179,11 @@ class CreditResult extends Result
     /**
      * 幣別代碼
      *
+     * DCC 動態貨幣轉換交易才會回傳的參數。
+     *
      * 例如：MOP = 446...
      *
-     * * DCC 動態貨幣轉換交易才會回傳的參數
-     * * 註：僅支援台新銀行一次付清之代收商店。
+     * 僅支援台新銀行一次付清之代收商店。
      */
     public function dccCurrencyCode(): ?int
     {
