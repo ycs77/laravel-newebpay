@@ -27,6 +27,11 @@ Route::post('/pay', function () {
 - LINE Pay、玉山 Wallet、台灣 Pay 預設依裝置選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。
 - 呼叫 `withWalletQRCode()` 可讓所有裝置固定顯示 QR Code。付款方式仍須以 `withLinePay()`、`withEsunWallet()` 或 `withTaiwanPay()` 另行啟用。
 
+### TWQR
+
+- 呼叫 `withTwqr(bool $enabled = true, ?int $lifetime = null)` 啟用或關閉 TWQR／簡單付電子錢包支付。
+- `lifetime` 為 QR Code 有效秒數，未指定時由藍新預設為 300 秒，最長 31 天（2,678,400 秒）；關閉時不送出 `TWQR` 與 `TWQR_LifeTime`。
+
 ### ATM 轉帳銀行
 
 - 使用 `withAtmBank()` 指定單一 `AtmBank` Enum 或陣列（如 `[AtmBank::BOT, AtmBank::HNCB]`）；WebATM 與 ATM 轉帳共用此設定，無法分開指定，未設定時預設顯示全部支援銀行。

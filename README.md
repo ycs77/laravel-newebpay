@@ -322,7 +322,7 @@ NewebPay::payment()
 
 #### 行動支付
 
-啟用行動支付功能，支援 Apple Pay、Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay，可依需要啟用其中一種或多種：
+啟用行動支付功能，支援 Apple Pay、Google Pay、Samsung Pay、LINE Pay、TWQR、銀聯卡、玉山 Wallet、台灣 Pay，可依需要啟用其中一種或多種：
 
 ```php
 NewebPay::payment()
@@ -331,6 +331,7 @@ NewebPay::payment()
     ->withGooglePay()       // Google Pay
     ->withSamsungPay()      // Samsung Pay
     ->withLinePay()         // LINE Pay
+    ->withTwqr()            // TWQR／簡單付電子錢包
     ->withUnionPay()        // 銀聯卡
     ->withAmericanExpress() // 美國運通卡
     ->withEsunWallet()      // 玉山 Wallet
@@ -353,6 +354,15 @@ LINE Pay、玉山 Wallet、台灣 Pay 這些電子支付工具，預設為依裝
 NewebPay::payment()
     ...
     ->withWalletQRCode()
+    ->submit();
+```
+
+TWQR 可透過 `lifetime` 設定 QR Code 的有效秒數。未指定時，藍新預設為 300 秒，最長 31 天（2,678,400 秒）：
+
+```php
+NewebPay::payment()
+    ...
+    ->withTwqr(lifetime: 600) // QR Code 有效 10 分鐘
     ->submit();
 ```
 
@@ -559,7 +569,7 @@ NewebPay::payment()
 
 依付款方式不同，藍新金流會用兩種方式回傳交易結果：
 
-- **即時支付**（可直接在 MPG 頁面完成支付）：信用卡、Apple Pay、Google Pay、Samsung Pay、LINE Pay、銀聯卡、玉山 Wallet、台灣 Pay、國民旅遊卡等。
+- **即時支付**（可直接在 MPG 頁面完成支付）：信用卡、Apple Pay、Google Pay、Samsung Pay、LINE Pay、TWQR、銀聯卡、玉山 Wallet、台灣 Pay、國民旅遊卡等。
 - **非即時支付**（需至超商或實體 ATM 完成支付）：WebATM、ATM 轉帳、超商代碼、超商條碼、超商取貨付款、ezPay 等。
 
 如果只啟用了即時支付的付款方式，則只需要設定 callback；如果只啟用了非即時支付的付款方式，則只需要設定 notify。

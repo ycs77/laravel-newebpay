@@ -499,6 +499,19 @@ final class MPGBuilder extends Builder
     }
 
     /**
+     * TWQR／簡單付電子錢包支付
+     *
+     * @param  int|null  $lifetime  QR Code 有效秒數，預設為 300 秒，最長 31 天（2678400 秒）。
+     */
+    public function withTwqr(bool $enabled = true, ?int $lifetime = null): self
+    {
+        $this->options->twqr = $enabled;
+        $this->options->twqrLifetime = $lifetime;
+
+        return $this;
+    }
+
+    /**
      * 銀聯卡支付
      */
     public function withUnionPay(bool $enabled = true): self

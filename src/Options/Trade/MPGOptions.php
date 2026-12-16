@@ -96,6 +96,10 @@ final class MPGOptions extends Options
 
     public ?string $linePayImageUrl = null;
 
+    public bool $twqr = false;
+
+    public ?int $twqrLifetime = null;
+
     public bool $unionPay = false;
 
     public bool $americanExpress = false;
@@ -232,6 +236,10 @@ final class MPGOptions extends Options
             if ($this->linePayImageUrl !== null) {
                 $tradeData['ImageUrl'] = $this->linePayImageUrl;
             }
+        }
+        if ($this->twqr) {
+            $tradeData['TWQR'] = 1;
+            $tradeData['TWQR_LifeTime'] = $this->twqrLifetime;
         }
         if ($this->unionPay) {
             $tradeData['UNIONPAY'] = 1;

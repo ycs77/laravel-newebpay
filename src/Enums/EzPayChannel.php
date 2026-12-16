@@ -28,6 +28,9 @@ enum EzPayChannel: string
     /** WebATM 轉帳 */
     case WEBATM = 'WEBATM';
 
+    /** TWQR 跨機構 */
+    case TWQR = 'TWQR';
+
     public function label(): string
     {
         return match ($this) {
@@ -39,6 +42,7 @@ enum EzPayChannel: string
             self::P2GEACC => '簡單付電子帳戶轉帳',
             self::VACC => 'ATM 轉帳',
             self::WEBATM => 'WebATM 轉帳',
+            self::TWQR => 'TWQR 跨機構',
         };
     }
 }

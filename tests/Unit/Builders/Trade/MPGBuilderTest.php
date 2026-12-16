@@ -395,6 +395,30 @@ test('MPGBuilder → 啟用 LINE Pay 不帶產品圖檔（withLinePay）', funct
         ->submit();
 });
 
+test('MPGBuilder → 啟用 TWQR（withTwqr）', function () {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withTwqr()
+        ->onPreparedOptions(function (Options $options) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('TWQR', 1);
+            expect($tradeInfo)->not->toHaveKey('TWQR_LifeTime');
+        })
+        ->submit();
+});
+
+test('MPGBuilder → 設定 TWQR 有效秒數（withTwqr）', function (int $lifetime) {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->setFormRedirectTransporter($this->formRedirectTransporter)
+        ->withTwqr(lifetime: $lifetime)
+        ->onPreparedOptions(function (Options $options) use ($lifetime) {
+            $tradeInfo = $options->toArray()['TradeInfo'];
+            expect($tradeInfo)->toHaveKey('TWQR', 1);
+            expect($tradeInfo)->toHaveKey('TWQR_LifeTime', $lifetime);
+        })
+        ->submit();
+})->with([600, 86400, 2678400, 2678401]);
+
 test('MPGBuilder → 啟用銀聯卡（withUnionPay）', function () {
     (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->setFormRedirectTransporter($this->formRedirectTransporter)
