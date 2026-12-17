@@ -12,4 +12,7 @@ enum AtmBank: string
 
     /** 華南銀行 */
     case HNCB = 'HNCB';
+
+    /** 凱基銀行 (僅支援 ATM 轉帳) */
+    case KGI = 'KGI';
 }

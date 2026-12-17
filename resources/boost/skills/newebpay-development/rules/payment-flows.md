@@ -27,6 +27,18 @@ Route::post('/pay', function () {
 - LINE Pay、玉山 Wallet、台灣 Pay 預設依裝置選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。
 - 呼叫 `withWalletQRCode()` 可讓所有裝置固定顯示 QR Code。付款方式仍須以 `withLinePay()`、`withEsunWallet()` 或 `withTaiwanPay()` 另行啟用。
 
+### ATM 轉帳銀行
+
+- 使用 `withAtmBank()` 指定單一 `AtmBank` Enum 或陣列（如 `[AtmBank::BOT, AtmBank::HNCB]`）；WebATM 與 ATM 轉帳共用此設定，無法分開指定，未設定時預設顯示全部支援銀行。
+- `AtmBank::KGI`（凱基銀行）僅支援 ATM 轉帳，不支援 WebATM。
+
+### 智慧 ATM 2.0
+
+- 搭配 `withAtmTransfer()` 呼叫 `withAtmSource(AtmSourceType $type, ?string $bankId = null, ?string $accountNo = null)`。
+- `KGI_FIXED`／`KGI_EDITABLE` 僅支援凱基且匯款帳號必填；`ALL_FIXED`／`ALL_EDITABLE` 支援台銀、華南、凱基，僅選擇凱基時顯示匯款帳號；`NONE` 關閉並清除匯款資料。
+- `*_FIXED` 必傳 `bankId` 與 `accountNo`（不可修改）；`*_EDITABLE` 選填，有帶值會預填於付款頁（可修改）。
+- 商店已開通「繳費帳號必填設定」時，必填且僅能使用 `KGI_FIXED` 或 `KGI_EDITABLE`。
+
 ### 訂單細項
 
 - 啟用 AFTEE 先享後付、大哥付你分期時，必須提供訂單細項。

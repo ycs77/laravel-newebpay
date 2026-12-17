@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AtmBank;
+use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
@@ -391,8 +392,9 @@ final class MPGBuilder extends Builder
      *
      * WebATM 與 ATM 轉帳可供付款人選擇轉帳銀行，將顯示於 MPG 頁上。為共用此參數值，無法個別分開指定。
      *
-     * - **AtmBank::BOT**        台灣銀行
-     * - **AtmBank::HNCB**       華南銀行
+     * - **AtmBank::BOT**   台灣銀行
+     * - **AtmBank::HNCB**  華南銀行
+     * - **AtmBank::KGI**   凱基銀行 (僅支援 ATM 轉帳)
      *
      * 使用陣列指定 1 個以上的銀行，例如：`[AtmBank::BOT, AtmBank::HNCB]`。
      *
@@ -402,11 +404,34 @@ final class MPGBuilder extends Builder
      * ［第一銀行］的選項，若商店在此時間區間僅指定第一銀行一家銀行，將會回應
      * ［MPG01027］的錯誤代碼。
      *
-     * @param  AtmBank|array  $bank  轉帳銀行
+     * @param  AtmBank|list<AtmBank>  $bank  轉帳銀行
      */
     public function withAtmBank(AtmBank|array $bank): self
     {
         $this->options->bank = $bank;
+
+        return $this;
+    }
+
+    /**
+     * 智慧 ATM 2.0：設定付款人的匯款銀行代碼與帳號。
+     *
+     * 固定帳號（KGI_FIXED、ALL_FIXED）須提供銀行代碼與帳號，可修改的模式則可分別預填。
+     * 選擇 NONE 會關閉並清除匯款資料。
+     *
+     * @throws InvalidArgumentException
+     */
+    public function withAtmSource(AtmSourceType $type, ?string $bankId = null, ?string $accountNo = null): self
+    {
+        if (($type === AtmSourceType::KGI_FIXED || $type === AtmSourceType::ALL_FIXED) &&
+            (trim($bankId ?? '') === '' || trim($accountNo ?? '') === '')
+        ) {
+            throw new InvalidArgumentException('指定固定匯款帳號時，銀行代碼與帳號皆為必填。');
+        }
+
+        $this->options->sourceType = $type;
+        $this->options->sourceBankId = $type === AtmSourceType::NONE ? null : $bankId;
+        $this->options->sourceAccountNo = $type === AtmSourceType::NONE ? null : $accountNo;
 
         return $this;
     }

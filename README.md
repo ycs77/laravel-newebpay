@@ -263,10 +263,47 @@ NewebPay::payment()
     ->submit();
 ```
 
-可用的銀行有 `AtmBank::BOT`（台灣銀行）、`AtmBank::HNCB`（華南銀行）。若未設定，預設會顯示所有銀行選項。
+可用的銀行有 `AtmBank::BOT`（台灣銀行）、`AtmBank::HNCB`（華南銀行）、`AtmBank::KGI`（凱基銀行，僅支援 ATM 轉帳）。若未設定，預設會顯示所有銀行選項。
 
 > [!NOTE]
 > 每日 00:00~01:00 為第一銀行例行維護時間，此區間內不會顯示第一銀行選項；若此時僅指定第一銀行一家，將回應 `MPG01027` 錯誤代碼。
+
+#### 智慧 ATM 2.0
+
+搭配 `withAtmTransfer()` 使用 `withAtmSource()`，可在付款頁顯示或指定消費者的匯款銀行代碼與帳號：
+
+```php
+use Ycs77\NewebPay\Enums\AtmSourceType;
+
+NewebPay::payment()
+    ...
+    ->withAtmTransfer()
+    // 僅開放凱基，指定固定匯款帳號（付款人不可修改）
+    ->withAtmSource(AtmSourceType::KGI_FIXED, bankId: '004', accountNo: '012345678901')
+    // 僅開放凱基，讓付款人自行輸入匯款帳號
+    ->withAtmSource(AtmSourceType::KGI_EDITABLE)
+    // 僅開放凱基，預填匯款資料供付款人修改
+    ->withAtmSource(AtmSourceType::KGI_EDITABLE, bankId: '004', accountNo: '012345678901')
+    // 開放台銀、華南、凱基，選擇凱基時指定固定匯款帳號（付款人不可修改）
+    ->withAtmSource(AtmSourceType::ALL_FIXED, bankId: '004', accountNo: '012345678901')
+    // 開放台銀、華南、凱基，選擇凱基時預填銀行代碼供付款人修改
+    ->withAtmSource(AtmSourceType::ALL_EDITABLE, bankId: '004')
+    ->submit();
+```
+
+`AtmSourceType` 選項說明：
+
+| 選項 | 支援銀行 | 匯款帳號欄位 |
+| --- | --- | --- |
+| `AtmSourceType::KGI_FIXED` | 凱基 | 必填，不可修改（須傳入 `bankId` 與 `accountNo`） |
+| `AtmSourceType::KGI_EDITABLE` | 凱基 | 必填，可修改 |
+| `AtmSourceType::ALL_FIXED` | 台銀、華南、凱基 | 選擇凱基時顯示，必填且不可修改（須傳入 `bankId` 與 `accountNo`） |
+| `AtmSourceType::ALL_EDITABLE` | 台銀、華南、凱基 | 選擇凱基時顯示，可修改 |
+
+使用 `KGI_EDITABLE` 或 `ALL_EDITABLE` 時，`bankId` 與 `accountNo` 為選填，有帶值會自動預填在付款頁上供付款人修改。
+
+> [!NOTE]
+> 若商店已申請開通智慧 ATM 2.0「繳費帳號必填設定」，此參數為必填，且僅能使用 `AtmSourceType::KGI_FIXED` 或 `AtmSourceType::KGI_EDITABLE`。如需開通此功能，請聯繫藍新客服中心或商務經理。
 
 #### 國民旅遊卡
 

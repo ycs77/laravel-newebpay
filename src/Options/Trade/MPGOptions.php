@@ -5,6 +5,7 @@ namespace Ycs77\NewebPay\Options\Trade;
 use Carbon\Carbon;
 use DateTimeInterface;
 use Ycs77\NewebPay\Enums\AtmBank;
+use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
@@ -18,7 +19,7 @@ final class MPGOptions extends Options
 {
     public string $merchantId = '';
 
-    public string $version = '2.2';
+    public string $version = '2.3';
 
     public ?LangType $lang = null;
 
@@ -70,6 +71,12 @@ final class MPGOptions extends Options
     public bool $atmTransfer = false;
 
     public AtmBank|array|null $bank = null;
+
+    public ?AtmSourceType $sourceType = null;
+
+    public ?string $sourceBankId = null;
+
+    public ?string $sourceAccountNo = null;
 
     public bool $nationalTravelCard = false;
 
@@ -138,6 +145,9 @@ final class MPGOptions extends Options
             'Email' => $this->email,
             'EmailModify' => $this->emailModify === false ? 0 : null,
             'OrderComment' => $this->orderComment,
+            'SourceType' => $this->sourceType?->value,
+            'SourceBankId' => $this->sourceBankId,
+            'SourceAccountNo' => $this->sourceAccountNo,
             'TokenTerm' => $this->creditRememberIdentifier,
             'TokenTermDemand' => $this->creditRememberDemand?->value,
             'WalletDisplayMode' => $this->walletDisplayMode?->value,

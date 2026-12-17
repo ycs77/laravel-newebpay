@@ -7,6 +7,7 @@ use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AtmBank;
+use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CVSCOM;
 use Ycs77\NewebPay\Enums\ItemType;
@@ -57,7 +58,7 @@ test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', funct
         'MerchantID' => 'TestMerchantID1234',
         'RespondType' => 'JSON',
         'TimeStamp' => Carbon::now()->timestamp,
-        'Version' => '2.2',
+        'Version' => '2.3',
         'LangType' => 'zh-tw',
         'MerchantOrderNo' => 'Order001',
         'Amt' => 1050,
@@ -272,6 +273,55 @@ test('MPGBuilder → 指定多個轉帳銀行（withAtmBank array）', function 
             expect($tradeInfo)->toHaveKey('BankType', 'BOT,HNCB');
         })
         ->submit();
+});
+
+test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號', function (AtmSourceType $type, int $value) {
+    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->withAtmTransfer()
+        ->withAtmSource($type, '004', '012345678901')
+        ->options();
+
+    $tradeInfo = $options->toArray()['TradeInfo'];
+    expect($tradeInfo['SourceType'])->toBe($value);
+    expect($tradeInfo['SourceBankId'])->toBe('004');
+    expect($tradeInfo['SourceAccountNo'])->toBe('012345678901');
+    expect($tradeInfo)->not->toHaveKey('BankType');
+})->with([[AtmSourceType::KGI_FIXED, 1], [AtmSourceType::ALL_FIXED, 3]]);
+
+test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號不可缺少銀行代碼或帳號', function (AtmSourceType $type, ?string $bankId, ?string $accountNo) {
+    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->withAtmSource($type, $bankId, $accountNo);
+})->with([
+    [AtmSourceType::KGI_FIXED, null, '012345678901'],
+    [AtmSourceType::KGI_FIXED, '004', ' '],
+    [AtmSourceType::ALL_FIXED, '', '012345678901'],
+    [AtmSourceType::ALL_FIXED, '004', null],
+])->throws(InvalidArgumentException::class);
+
+test('MPGBuilder → 智慧 ATM 2.0 付款人自行輸入', function () {
+    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->withAtmTransfer()
+        ->withAtmSource(AtmSourceType::KGI_EDITABLE)
+        ->options();
+
+    $tradeInfo = $options->toArray()['TradeInfo'];
+    expect($tradeInfo['SourceType'])->toBe(2);
+    expect($tradeInfo)->not->toHaveKey('SourceBankId');
+    expect($tradeInfo)->not->toHaveKey('SourceAccountNo');
+});
+
+test('MPGBuilder → 智慧 ATM 2.0 預填可修改的匯款資料並保留轉帳銀行設定', function () {
+    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+        ->withAtmTransfer()
+        ->withAtmBank([AtmBank::BOT, AtmBank::KGI])
+        ->withAtmSource(AtmSourceType::ALL_EDITABLE, '004', '012345678901')
+        ->options();
+
+    $tradeInfo = $options->toArray()['TradeInfo'];
+    expect($tradeInfo['SourceType'])->toBe(4);
+    expect($tradeInfo['SourceBankId'])->toBe('004');
+    expect($tradeInfo['SourceAccountNo'])->toBe('012345678901');
+    expect($tradeInfo['BankType'])->toBe('BOT,KGI');
 });
 
 test('MPGBuilder → 啟用國民旅遊卡（withNationalTravelCard）', function () {

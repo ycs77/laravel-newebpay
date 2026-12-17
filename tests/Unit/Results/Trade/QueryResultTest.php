@@ -124,7 +124,7 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
         'Result' => [
             'PaymentType' => PaymentType::VACC->value,
             'PayInfo' => '(822)12345678901234',
-            'ExpireDate' => '2023-01-02 23:59:59',
+            'ExpireDate' => '2023-01-02',
             'OrderStatus' => 0,
         ],
     ]);
@@ -134,7 +134,7 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
     expect($result->paymentType())->toBe(PaymentType::VACC);
     expect($result->hasPaymentStatus())->toBeTrue();
     expect($paymentStatus->payInfo())->toBe('(822)12345678901234')
-        ->and($paymentStatus->expireDate())->toBe('2023-01-02 23:59:59')
+        ->and($paymentStatus->expireDate()->format('Y-m-d'))->toBe('2023-01-02')
         ->and($paymentStatus->orderStatus())->toBe(OrderStatus::UNPAID);
 });
 

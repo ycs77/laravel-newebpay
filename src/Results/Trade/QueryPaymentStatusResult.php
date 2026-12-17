@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\OrderStatus;
 use Ycs77\NewebPay\Results\Result;
 
@@ -22,9 +23,33 @@ class QueryPaymentStatusResult extends Result
     /**
      * 繳費有效期限
      */
-    public function expireDate(): string
+    public function expireDate(): Carbon
     {
-        return $this->data['ExpireDate'];
+        return Carbon::createFromFormat('Y-m-d', $this->data['ExpireDate']);
+    }
+
+    /**
+     * 指定轉帳的銀行代碼
+     *
+     * 只有智慧 ATM 2.0 會有的參數。
+     *
+     * 填寫之指定消費者轉帳銀行代號，未帶入時回傳一槓。
+     */
+    public function sourceBankId(): string
+    {
+        return $this->data['SourceBankId'];
+    }
+
+    /**
+     * 指定轉帳的銀行帳號
+     *
+     * 只有智慧 ATM 2.0 會有的參數
+     *
+     * 填寫之指定消費者轉帳銀行代號，未帶入時回傳一槓。
+     */
+    public function sourceAccountNo(): string
+    {
+        return $this->data['SourceAccountNo'];
     }
 
     /**
@@ -43,6 +68,8 @@ class QueryPaymentStatusResult extends Result
         return [
             'PayInfo',
             'ExpireDate',
+            'SourceBankId',
+            'SourceAccountNo',
             'OrderStatus',
         ];
     }
