@@ -11,10 +11,21 @@ use Ycs77\NewebPay\Results\CreditCard\CaptureResult;
 
 use function Pest\Laravel\partialMock;
 
-test('信用卡請款 → 成功請款', function () {
+beforeEach(function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $expectedOptionsData = [
+    $this->responseData = [
+        'Status' => 'SUCCESS',
+        'Message' => '請款成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'Amt' => 1050,
+            'TradeNo' => '23061500000000000',
+            'MerchantOrderNo' => 'Order001',
+        ],
+    ];
+
+    $this->expectedOptionsData = [
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
             'RespondType' => 'JSON',
@@ -27,29 +38,18 @@ test('信用卡請款 → 成功請款', function () {
             'CloseType' => 1,
         ],
     ];
+});
 
-    $crypto = partialMock(Crypto::class);
-    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '請款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ], 200),
-    ]);
+test('信用卡請款 → 成功請款', function () {
+    partialMock(Crypto::class)->allows('encryptByAES')->andReturn('encrypted_data');
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->capture()
         ->withOrder('Order001')
         ->withAmount(1050)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->send();
 
@@ -61,46 +61,19 @@ test('信用卡請款 → 成功請款', function () {
 });
 
 test('信用卡請款 → 成功取消請款', function () {
-    Carbon::setTestNow('2025-01-01 00:00:00');
+    $this->responseData['Message'] = '取消請款成功';
+    $this->expectedOptionsData['PostData_']['Cancel'] = 1;
 
-    $expectedOptionsData = [
-        'MerchantID_' => 'TestMerchantID1234',
-        'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.1',
-            'Amt' => 1050,
-            'MerchantOrderNo' => 'Order001',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'IndexType' => 1,
-            'TradeNo' => '',
-            'CloseType' => 1,
-            'Cancel' => 1,
-        ],
-    ];
-
-    $crypto = partialMock(Crypto::class);
-    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '取消請款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ], 200),
-    ]);
+    partialMock(Crypto::class)->allows('encryptByAES')->andReturn('encrypted_data');
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->capture()
         ->withOrder('Order001')
         ->withAmount(1050)
         ->reverse()
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->send();
 
@@ -112,18 +85,7 @@ test('信用卡請款 → 成功取消請款', function () {
 });
 
 test('信用卡請款 → 模擬請款交易', function () {
-    NewebPay::fake([
-        CaptureResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '請款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ]),
-    ]);
+    NewebPay::fake([CaptureResult::make($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->capture()
@@ -144,18 +106,9 @@ test('信用卡請款 → 模擬請款交易', function () {
 });
 
 test('信用卡請款 → 模擬取消請款交易', function () {
-    NewebPay::fake([
-        CaptureResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '取消請款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ]),
-    ]);
+    $this->responseData['Message'] = '取消請款成功';
+
+    NewebPay::fake([CaptureResult::make($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->capture()

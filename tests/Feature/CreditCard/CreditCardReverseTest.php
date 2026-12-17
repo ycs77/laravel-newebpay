@@ -11,6 +11,20 @@ use Ycs77\NewebPay\Results\CreditCard\ReverseResult;
 
 use function Pest\Laravel\partialMock;
 
+beforeEach(function () {
+    $this->responseData = [
+        'Status' => 'SUCCESS',
+        'Message' => '取消授權成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'Amt' => 1050,
+            'TradeNo' => '23061500000000000',
+            'MerchantOrderNo' => 'Order001',
+            'CheckCode' => '123456789',
+        ],
+    ];
+});
+
 test('信用卡取消交易 → 成功取消', function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
@@ -30,19 +44,7 @@ test('信用卡取消交易 → 成功取消', function () {
     $crypto->allows('encryptByAES')->andReturn('encrypted_data');
     $crypto->allows('verifyCheckCode');
 
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '取消授權成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-                'CheckCode' => '123456789',
-            ],
-        ], 200),
-    ]);
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->reverse()
@@ -61,19 +63,7 @@ test('信用卡取消交易 → 成功取消', function () {
 });
 
 test('信用卡取消交易 → 模擬取消交易', function () {
-    NewebPay::fake([
-        ReverseResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '取消授權成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-                'CheckCode' => '123456789',
-            ],
-        ]),
-    ]);
+    NewebPay::fake([ReverseResult::make($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->reverse()

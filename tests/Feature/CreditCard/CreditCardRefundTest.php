@@ -11,10 +11,21 @@ use Ycs77\NewebPay\Results\CreditCard\RefundResult;
 
 use function Pest\Laravel\partialMock;
 
-test('信用卡退款 → 成功退款', function () {
+beforeEach(function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $expectedOptionsData = [
+    $this->responseData = [
+        'Status' => 'SUCCESS',
+        'Message' => '退款成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'Amt' => 1050,
+            'TradeNo' => '23061500000000000',
+            'MerchantOrderNo' => 'Order001',
+        ],
+    ];
+
+    $this->expectedOptionsData = [
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
             'RespondType' => 'JSON',
@@ -27,29 +38,18 @@ test('信用卡退款 → 成功退款', function () {
             'CloseType' => 2,
         ],
     ];
+});
 
-    $crypto = partialMock(Crypto::class);
-    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '退款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ], 200),
-    ]);
+test('信用卡退款 → 成功退款', function () {
+    partialMock(Crypto::class)->allows('encryptByAES')->andReturn('encrypted_data');
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->refund()
         ->withOrder('Order001')
         ->withAmount(1050)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->send();
 
@@ -61,46 +61,19 @@ test('信用卡退款 → 成功退款', function () {
 });
 
 test('信用卡退款 → 成功取消退款', function () {
-    Carbon::setTestNow('2025-01-01 00:00:00');
+    $this->responseData['Message'] = '取消退款成功';
+    $this->expectedOptionsData['PostData_']['Cancel'] = 1;
 
-    $expectedOptionsData = [
-        'MerchantID_' => 'TestMerchantID1234',
-        'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.1',
-            'Amt' => 1050,
-            'MerchantOrderNo' => 'Order001',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'IndexType' => 1,
-            'TradeNo' => '',
-            'CloseType' => 2,
-            'Cancel' => 1,
-        ],
-    ];
-
-    $crypto = partialMock(Crypto::class);
-    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '取消退款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ], 200),
-    ]);
+    partialMock(Crypto::class)->allows('encryptByAES')->andReturn('encrypted_data');
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->refund()
         ->withOrder('Order001')
         ->withAmount(1050)
         ->reverse()
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->send();
 
@@ -112,18 +85,7 @@ test('信用卡退款 → 成功取消退款', function () {
 });
 
 test('信用卡退款 → 模擬退款交易', function () {
-    NewebPay::fake([
-        RefundResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '退款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ]),
-    ]);
+    NewebPay::fake([RefundResult::make($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->refund()
@@ -144,18 +106,9 @@ test('信用卡退款 → 模擬退款交易', function () {
 });
 
 test('信用卡退款 → 模擬取消退款交易', function () {
-    NewebPay::fake([
-        RefundResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '取消退款成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-            ],
-        ]),
-    ]);
+    $this->responseData['Message'] = '取消退款成功';
+
+    NewebPay::fake([RefundResult::make($this->responseData)]);
 
     $result = NewebPay::creditCard()
         ->refund()

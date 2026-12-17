@@ -1,307 +1,203 @@
 <?php
 
 use Carbon\Carbon;
-use Illuminate\Http\Response;
 use Ycs77\NewebPay\Builders\Period\CreateBuilder;
-use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\PeriodStartType;
 use Ycs77\NewebPay\Factory;
-use Ycs77\NewebPay\Options\Options;
 use Ycs77\NewebPay\Url\PrependAppUrl;
 use Ycs77\NewebPay\Url\WithSessionIdKey;
 
 beforeEach(function () {
-    $this->factory = mock(Factory::class);
-    $this->factory->allows('baseUrl')->andReturn('https://example.com');
+    Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $this->config = [
+    $config = [
         'merchant_id' => 'TestMerchantID1234',
         'hash_key' => 'TestHashKey123456789',
         'hash_iv' => '17ef14e533ed1c18',
         'lang' => LangType::ZH_TW,
-        'timeout' => 30,
     ];
 
-    $this->crypto = mock(Crypto::class);
-    $this->crypto->allows('setHashKey');
-    $this->crypto->allows('setHashIv');
-    $this->crypto->allows('encryptByAES')->andReturn('encrypted_data');
+    $withSessionIdKey = mock(WithSessionIdKey::class);
+    $withSessionIdKey->allows('handle')->andReturnArg(0);
 
-    $this->httpTransporter = mock(HttpTransporter::class);
+    $prependAppUrl = mock(PrependAppUrl::class);
+    $prependAppUrl->allows('handle')->andReturnArg(0);
 
-    $this->formRedirectTransporter = mock(FormRedirectTransporter::class);
-    $this->formRedirectTransporter->allows('send')->andReturn(new Response);
+    $this->builder = (new CreateBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config))
+        ->withOrder('Order001')
+        ->withAmount(1050)
+        ->withItemDescription('測試商品')
+        ->withEmail('customer@example.com');
 
-    $this->withSessionIdKey = mock(WithSessionIdKey::class);
-    $this->withSessionIdKey->allows('handle')->andReturnUsing(fn (string $url) => $url);
-
-    $this->prependAppUrl = mock(PrependAppUrl::class);
-    $this->prependAppUrl->allows('handle')->andReturnUsing(fn (string $url) => $url);
+    $this->expectedPostData = [
+        'RespondType' => 'JSON',
+        'Version' => '1.5',
+        'TimeStamp' => Carbon::now()->timestamp,
+        'MerOrderNo' => 'Order001',
+        'ProdDesc' => '測試商品',
+        'PeriodAmt' => 1050,
+        'PayerEmail' => 'customer@example.com',
+    ];
 });
 
-test('CreateBuilder → 建立委託', function () {
-    $expectedOptionsData = [
+test('CreateBuilder → 每隔 2 天授權一次，共 3 次', function () {
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 每隔 40 天授權', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->everyFewDays(40)
+        ->times(3)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '40',
             'PeriodTimes' => 3,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(40)
-        ->times(3)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 每週日授權', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->weekly(7)
+        ->times(1)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'W',
             'PeriodPoint' => '7',
             'PeriodTimes' => 1,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->weekly(7)
-        ->times(1)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 每月 20 日授權', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->monthly(20)
+        ->times(1)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'M',
             'PeriodPoint' => '20',
             'PeriodTimes' => 1,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->monthly(20)
-        ->times(1)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 每年 3 月 4 日授權', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->yearly(3, 4)
+        ->times(1)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'Y',
             'PeriodPoint' => '0304',
             'PeriodTimes' => 1,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->yearly(3, 4)
-        ->times(1)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
-test('CreateBuilder → 每月 4 日授權，共 6 次，為期 6 個月', function () {
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
+test('CreateBuilder → 每月 4 日授權，共 6 次', function () {
+    $options = $this->builder
         ->monthly(4)
         ->times(6)
-        ->submit();
+        ->options();
 
-    expect($response)->toBeInstanceOf(Response::class);
+    expect($options->toArray()['PostData_'])->toMatchArray([
+        'PeriodType' => 'M',
+        'PeriodPoint' => '04',
+        'PeriodTimes' => 6,
+    ]);
 });
 
-test('CreateBuilder → 設定授權方式', function () {
-    $expectedOptionsData = [
+test('CreateBuilder → 指定建立委託時先授權 10 元', function () {
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->startWith(PeriodStartType::TEN_DOLLARS_NOW)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
             'PeriodStartType' => 1,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->startWith(PeriodStartType::TEN_DOLLARS_NOW)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 立即執行十元授權', function () {
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
+    $options = $this->builder
         ->everyFewDays(2)
         ->times(3)
         ->startWithTenDollarAuth()
-        ->submit();
+        ->options();
 
-    expect($response)->toBeInstanceOf(Response::class);
+    expect($options->toArray()['PostData_']['PeriodStartType'])->toBe(1);
 });
 
 test('CreateBuilder → 立即執行委託金額授權', function () {
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
+    $options = $this->builder
         ->everyFewDays(2)
         ->times(3)
         ->startWithImmediateAuth()
-        ->submit();
+        ->options();
 
-    expect($response)->toBeInstanceOf(Response::class);
+    expect($options->toArray()['PostData_']['PeriodStartType'])->toBe(2);
 });
 
-test('CreateBuilder → 關閉付款人信箱修改', function () {
-    $expectedOptionsData = [
+test('CreateBuilder → 禁止修改付款人信箱並隱藏付款與訂單資訊', function () {
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->disableEmailModify()
+        ->disablePaymentInfo()
+        ->disableOrderInfo()
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
@@ -310,29 +206,17 @@ test('CreateBuilder → 關閉付款人信箱修改', function () {
             'PaymentInfo' => 'N',
             'OrderInfo' => 'N',
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->disableEmailModify()
-        ->disablePaymentInfo()
-        ->disableOrderInfo()
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
-test('CreateBuilder → 設定語系', function () {
-    $expectedOptionsData = [
+test('CreateBuilder → 付款頁可切換為英文', function () {
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->withLang(LangType::EN)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
             'RespondType' => 'JSON',
@@ -348,130 +232,66 @@ test('CreateBuilder → 設定語系', function () {
             'PeriodTimes' => 3,
             'PeriodStartType' => 2,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->withLang(LangType::EN)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 啟用銀聯卡', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->enableUnionPay()
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
             'PeriodStartType' => 2,
             'UNIONPAY' => 1,
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->enableUnionPay()
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
 test('CreateBuilder → 設定委託備註', function () {
-    $expectedOptionsData = [
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->memo('這是委託備註')
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
             'PeriodStartType' => 2,
             'PeriodMemo' => '這是委託備註',
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->memo('這是委託備註')
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });
 
-test('CreateBuilder → 不檢查信用卡資訊也不執行授權', function () {
-    $expectedOptionsData = [
+test('CreateBuilder → 建立委託時不授權，改在指定日期首次扣款', function () {
+    $options = $this->builder
+        ->everyFewDays(2)
+        ->times(3)
+        ->startWithoutAuth()
+        ->firstChargeAt(2023, 3, 1)
+        ->options();
+
+    expect($options->toArray())->toBe([
         'MerchantID_' => 'TestMerchantID1234',
         'PostData_' => [
-            'RespondType' => 'JSON',
-            'Version' => '1.5',
-            'TimeStamp' => Carbon::now()->timestamp,
-            'MerOrderNo' => 'Order001',
-            'ProdDesc' => '測試商品',
-            'PeriodAmt' => 1050,
-            'PayerEmail' => 'customer@example.com',
+            ...$this->expectedPostData,
             'PeriodType' => 'D',
             'PeriodPoint' => '2',
             'PeriodTimes' => 3,
             'PeriodStartType' => 3,
             'PeriodFirstdate' => '2023/03/01',
         ],
-    ];
-
-    $response = (new CreateBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->withItemDescription('測試商品')
-        ->withEmail('customer@example.com')
-        ->everyFewDays(2)
-        ->times(3)
-        ->startWithoutAuth()
-        ->firstChargeAt(2023, 3, 1)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
-        })
-        ->submit();
-
-    expect($response)->toBeInstanceOf(Response::class);
+    ]);
 });

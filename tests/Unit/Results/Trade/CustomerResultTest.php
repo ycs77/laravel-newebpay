@@ -1,36 +1,48 @@
 <?php
 
+namespace Ycs77\NewebPay\Tests\Unit\Results\Trade;
+
 use Ycs77\NewebPay\Enums\LgsTradeType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Results\Trade\CustomerResult;
 
-test('CustomerResult → 解析取號結果', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '條碼取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686763446',
-            'PaymentType' => 'BARCODE',
-            'RespondType' => 'JSON',
-            'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '235959',
-            'Barcode_1' => 'TEST1',
-            'Barcode_2' => 'TEST2',
-            'Barcode_3' => 'TEST3',
-        ],
-    ];
-
-    $result = new CustomerResult([
+function makeCustomerResult(string $message, string $paymentType, array $fields): CustomerResult
+{
+    return new CustomerResult([
         'Status' => 'SUCCESS',
         'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
+        'TradeInfo' => [
+            'Status' => 'SUCCESS',
+            'Message' => $message,
+            'Result' => [
+                'MerchantID' => 'TestMerchantID1234',
+                'Amt' => 120,
+                'TradeNo' => '23061500000000000',
+                'MerchantOrderNo' => '1686763446',
+                'PaymentType' => $paymentType,
+                'RespondType' => 'JSON',
+                ...$fields,
+            ],
+        ],
         'TradeSha' => 'TradeSha',
         'Version' => '2.0',
     ]);
+}
+
+function makeBarcodeCustomerResult(): CustomerResult
+{
+    return makeCustomerResult('條碼取號成功', 'BARCODE', [
+        'ExpireDate' => '2023-01-01',
+        'ExpireTime' => '235959',
+        'Barcode_1' => 'TEST1',
+        'Barcode_2' => 'TEST2',
+        'Barcode_3' => 'TEST3',
+    ]);
+}
+
+test('CustomerResult → 解析取號結果', function () {
+    $result = makeBarcodeCustomerResult();
 
     expect($result->merchantID())->toBe('TestMerchantID1234')
         ->and($result->amount())->toBe(120)
@@ -46,62 +58,26 @@ test('CustomerResult → 解析取號結果', function () {
 });
 
 test('CustomerResult → 解析 ATM 取號', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686763446',
-            'PaymentType' => 'VACC',
-            'RespondType' => 'JSON',
-            'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '235959',
-            'BankCode' => '007',
-            'CodeNo' => 'TestAccount12345',
-        ],
-    ];
-
-    $result = new CustomerResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makeCustomerResult('取號成功', 'VACC', [
+        'ExpireDate' => '2023-01-01',
+        'ExpireTime' => '235959',
+        'BankCode' => '007',
+        'CodeNo' => 'TestAccount12345',
     ]);
 
-    $storeBarcode = $result->atm();
+    $atm = $result->atm();
 
     expect($result->paymentType())->toBe(PaymentType::VACC);
     expect($result->hasAtm())->toBeTrue();
-    expect($storeBarcode->bankCode())->toBe('007')
-        ->and($storeBarcode->codeNo())->toBe('TestAccount12345');
+    expect($atm->bankCode())->toBe('007')
+        ->and($atm->codeNo())->toBe('TestAccount12345');
 });
 
 test('CustomerResult → 解析代碼取號', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '代碼取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686763446',
-            'PaymentType' => 'CVS',
-            'RespondType' => 'JSON',
-            'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '235959',
-            'CodeNo' => 'TEST1234567890',
-        ],
-    ];
-
-    $result = new CustomerResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makeCustomerResult('代碼取號成功', 'CVS', [
+        'ExpireDate' => '2023-01-01',
+        'ExpireTime' => '235959',
+        'CodeNo' => 'TEST1234567890',
     ]);
 
     $storeCode = $result->storeCode();
@@ -112,31 +88,7 @@ test('CustomerResult → 解析代碼取號', function () {
 });
 
 test('CustomerResult → 解析條碼取號', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '條碼取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686763446',
-            'PaymentType' => 'BARCODE',
-            'RespondType' => 'JSON',
-            'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '235959',
-            'Barcode_1' => 'TEST1',
-            'Barcode_2' => 'TEST2',
-            'Barcode_3' => 'TEST3',
-        ],
-    ];
-
-    $result = new CustomerResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
-    ]);
+    $result = makeBarcodeCustomerResult();
 
     $storeBarcode = $result->storeBarcode();
 
@@ -148,34 +100,16 @@ test('CustomerResult → 解析條碼取號', function () {
 });
 
 test('CustomerResult → 解析物流取號', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '條碼取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686763446',
-            'PaymentType' => 'CVSCOM',
-            'RespondType' => 'JSON',
-            'StoreCode' => '019666',
-            'StoreName' => '全家台灣大道店',
-            'TradeType' => '1',
-            'StoreType' => '全家',
-            'CVSCOMName' => 'Lucas Yang',
-            'CVSCOMPhone' => '0900111222',
-            'StoreAddr' => '台中市中區台灣大道一段531號',
-            'LgsType' => 'C2C',
-            'LgsNo' => '-',
-        ],
-    ];
-
-    $result = new CustomerResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makeCustomerResult('條碼取號成功', 'CVSCOM', [
+        'StoreCode' => '019666',
+        'StoreName' => '全家台灣大道店',
+        'TradeType' => '1',
+        'StoreType' => '全家',
+        'CVSCOMName' => 'Lucas Yang',
+        'CVSCOMPhone' => '0900111222',
+        'StoreAddr' => '台中市中區台灣大道一段531號',
+        'LgsType' => 'C2C',
+        'LgsNo' => '-',
     ]);
 
     $lgs = $result->lgs();

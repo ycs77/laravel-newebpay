@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Tests\TestCase;
 
 if (function_exists('pest')) {
@@ -8,3 +9,7 @@ if (function_exists('pest')) {
     // Fallback for Pest v1.x
     uses(TestCase::class)->in('Feature');
 }
+
+uses()->afterEach(function () {
+    Carbon::setTestNow();
+})->in('Unit');

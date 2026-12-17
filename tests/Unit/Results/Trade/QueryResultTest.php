@@ -1,5 +1,7 @@
 <?php
 
+namespace Ycs77\NewebPay\Tests\Unit\Results\Trade;
+
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\BNPLCaptureStatus;
 use Ycs77\NewebPay\Enums\BNPLRefundStatus;
@@ -12,40 +14,62 @@ use Ycs77\NewebPay\Enums\RefundStatus;
 use Ycs77\NewebPay\Enums\TradeStatus;
 use Ycs77\NewebPay\Results\Trade\QueryResult;
 
-test('QueryResult → 解析付款查詢', function () {
-    $data = [
+function makeQueryResult(array $fields): QueryResult
+{
+    return new QueryResult([
         'Status' => 'SUCCESS',
         'Message' => '查詢成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'TradeStatus' => '1',
-            'PaymentType' => 'CREDIT',
-            'CreateTime' => '2023-01-01 00:00:00',
-            'PayTime' => '2023-01-01 00:00:00',
-            'CheckCode' => '123456789',
-            'FundTime' => '2023-01-01',
-            'RespondCode' => '00',
-            'Auth' => '222111',
-            'ECI' => '',
-            'CloseAmt' => 120,
-            'CloseStatus' => 0,
-            'BackBalance' => 120,
-            'BackStatus' => 0,
-            'RespondMsg' => '授權測試',
-            'Inst' => 0,
-            'InstFirst' => 0,
-            'InstEach' => 0,
-            'PaymentMethod' => 'CREDIT',
-            'Card6No' => '400022',
-            'Card4No' => '1111',
-            'AuthBank' => 'CTBC',
-        ],
-    ];
+        'Result' => $fields,
+    ]);
+}
 
-    $result = new QueryResult($data);
+function makeCreditQueryResult(): QueryResult
+{
+    return makeQueryResult([
+        'MerchantID' => 'TestMerchantID1234',
+        'Amt' => 120,
+        'TradeNo' => '23061500000000000',
+        'MerchantOrderNo' => '1686759318',
+        'TradeStatus' => '1',
+        'PaymentType' => 'CREDIT',
+        'CreateTime' => '2023-01-01 00:00:00',
+        'PayTime' => '2023-01-01 00:00:00',
+        'CheckCode' => '123456789',
+        'FundTime' => '2023-01-01',
+        'RespondCode' => '00',
+        'Auth' => '222111',
+        'ECI' => '',
+        'CloseAmt' => 120,
+        'CloseStatus' => 0,
+        'BackBalance' => 120,
+        'BackStatus' => 0,
+        'RespondMsg' => '授權測試',
+        'Inst' => 0,
+        'InstFirst' => 0,
+        'InstEach' => 0,
+        'PaymentMethod' => 'CREDIT',
+        'Card6No' => '400022',
+        'Card4No' => '1111',
+        'AuthBank' => 'CTBC',
+    ]);
+}
+
+function makeWalletQueryResult(PaymentType $type, array $fields): QueryResult
+{
+    return makeQueryResult([
+        'PaymentType' => $type->value,
+        'RespondCode' => '00',
+        'CloseAmt' => 120,
+        'CloseStatus' => '0',
+        'BackStatus' => '0',
+        'RespondMsg' => '交易成功',
+        'PaymentMethod' => $type->value,
+        ...$fields,
+    ]);
+}
+
+test('QueryResult → 解析付款查詢', function () {
+    $result = makeCreditQueryResult();
 
     expect($result->status())->toBe('SUCCESS')
         ->and($result->isSuccess())->toBeTrue()
@@ -62,39 +86,7 @@ test('QueryResult → 解析付款查詢', function () {
 });
 
 test('QueryResult → 解析信用卡付款查詢', function () {
-    $data = [
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'TradeStatus' => '1',
-            'PaymentType' => 'CREDIT',
-            'CreateTime' => '2023-01-01 00:00:00',
-            'PayTime' => '2023-01-01 00:00:00',
-            'CheckCode' => '123456789',
-            'FundTime' => '2023-01-01',
-            'RespondCode' => '00',
-            'Auth' => '222111',
-            'ECI' => '',
-            'CloseAmt' => 120,
-            'CloseStatus' => 0,
-            'BackBalance' => 120,
-            'BackStatus' => 0,
-            'RespondMsg' => '授權測試',
-            'Inst' => 0,
-            'InstFirst' => 0,
-            'InstEach' => 0,
-            'PaymentMethod' => 'CREDIT',
-            'Card6No' => '400022',
-            'Card4No' => '1111',
-            'AuthBank' => 'CTBC',
-        ],
-    ];
-
-    $result = new QueryResult($data);
+    $result = makeCreditQueryResult();
 
     $credit = $result->credit();
 
@@ -118,15 +110,11 @@ test('QueryResult → 解析信用卡付款查詢', function () {
 });
 
 test('QueryResult → 解析 ATM 付款狀態查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::VACC->value,
-            'PayInfo' => '(822)12345678901234',
-            'ExpireDate' => '2023-01-02',
-            'OrderStatus' => 0,
-        ],
+    $result = makeQueryResult([
+        'PaymentType' => PaymentType::VACC->value,
+        'PayInfo' => '(822)12345678901234',
+        'ExpireDate' => '2023-01-02',
+        'OrderStatus' => 0,
     ]);
 
     $paymentStatus = $result->paymentStatus();
@@ -139,17 +127,13 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
 });
 
 test('QueryResult → 解析超商物流查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::CVSCOM->value,
-            'StoreCode' => '019666',
-            'StoreName' => '全家台灣大道店',
-            'StoreType' => '全家',
-            'LgsNo' => 'LGS23061500000001',
-            'LgsType' => LgsType::C2C->value,
-        ],
+    $result = makeQueryResult([
+        'PaymentType' => PaymentType::CVSCOM->value,
+        'StoreCode' => '019666',
+        'StoreName' => '全家台灣大道店',
+        'StoreType' => '全家',
+        'LgsNo' => 'LGS23061500000001',
+        'LgsType' => LgsType::C2C->value,
     ]);
 
     $lgs = $result->lgs();
@@ -164,19 +148,8 @@ test('QueryResult → 解析超商物流查詢', function () {
 });
 
 test('QueryResult → 解析 LINE Pay 電子錢包查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::LINEPAY->value,
-            'RespondCode' => '00',
-            'CloseAmt' => 120,
-            'CloseStatus' => '0',
-            'BackStatus' => '0',
-            'RespondMsg' => '交易成功',
-            'PaymentMethod' => PaymentType::LINEPAY->value,
-            'AuthBank' => 'Linepay',
-        ],
+    $result = makeWalletQueryResult(PaymentType::LINEPAY, [
+        'AuthBank' => 'Linepay',
     ]);
 
     $digitalWallet = $result->digitalWallet();
@@ -195,20 +168,9 @@ test('QueryResult → 解析 LINE Pay 電子錢包查詢', function () {
 });
 
 test('QueryResult → 解析玉山 Wallet 電子錢包查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::ESUNWALLET->value,
-            'RespondCode' => '00',
-            'CloseAmt' => 120,
-            'CloseStatus' => '0',
-            'BackBalance' => 120,
-            'BackStatus' => '0',
-            'RespondMsg' => '交易成功',
-            'PaymentMethod' => PaymentType::ESUNWALLET->value,
-            'AuthBank' => 'Esun',
-        ],
+    $result = makeWalletQueryResult(PaymentType::ESUNWALLET, [
+        'BackBalance' => 120,
+        'AuthBank' => 'Esun',
     ]);
 
     $digitalWallet = $result->digitalWallet();
@@ -228,20 +190,9 @@ test('QueryResult → 解析玉山 Wallet 電子錢包查詢', function () {
 });
 
 test('QueryResult → 解析台灣 Pay 電子錢包查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::TAIWANPAY->value,
-            'RespondCode' => '00',
-            'CloseAmt' => 120,
-            'CloseStatus' => '0',
-            'BackBalance' => 120,
-            'BackStatus' => '0',
-            'RespondMsg' => '交易成功',
-            'PaymentMethod' => PaymentType::TAIWANPAY->value,
-            'AuthBank' => 'Esun',
-        ],
+    $result = makeWalletQueryResult(PaymentType::TAIWANPAY, [
+        'BackBalance' => 120,
+        'AuthBank' => 'Esun',
     ]);
 
     $digitalWallet = $result->digitalWallet();
@@ -261,20 +212,16 @@ test('QueryResult → 解析台灣 Pay 電子錢包查詢', function () {
 });
 
 test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::AFTEE->value,
-            'RespondCode' => '00',
-            'RespondMsg' => '交易成功',
-            'CloseAmt' => 120,
-            'CloseStatus' => '0',
-            'BackBalance' => 120,
-            'BackStatus' => '0',
-            'Inst' => 0,
-            'PaymentMethod' => PaymentType::AFTEE->value,
-        ],
+    $result = makeQueryResult([
+        'PaymentType' => PaymentType::AFTEE->value,
+        'RespondCode' => '00',
+        'RespondMsg' => '交易成功',
+        'CloseAmt' => 120,
+        'CloseStatus' => '0',
+        'BackBalance' => 120,
+        'BackStatus' => '0',
+        'Inst' => 0,
+        'PaymentMethod' => PaymentType::AFTEE->value,
     ]);
 
     $bnpl = $result->BNPL();
@@ -293,20 +240,16 @@ test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
 });
 
 test('QueryResult → 解析大哥付你分期查詢', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::OPPAY->value,
-            'RespondCode' => null,
-            'RespondMsg' => '交易成功',
-            'CloseAmt' => null,
-            'CloseStatus' => '2',
-            'BackBalance' => 80,
-            'BackStatus' => '3',
-            'Inst' => 3,
-            'PaymentMethod' => PaymentType::OPPAY->value,
-        ],
+    $result = makeQueryResult([
+        'PaymentType' => PaymentType::OPPAY->value,
+        'RespondCode' => null,
+        'RespondMsg' => '交易成功',
+        'CloseAmt' => null,
+        'CloseStatus' => '2',
+        'BackBalance' => 80,
+        'BackStatus' => '3',
+        'Inst' => 3,
+        'PaymentMethod' => PaymentType::OPPAY->value,
     ]);
 
     $bnpl = $result->BNPL();
@@ -324,13 +267,7 @@ test('QueryResult → 解析大哥付你分期查詢', function () {
 });
 
 test('QueryResult → 判斷信用卡付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::CREDIT->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::CREDIT->value]);
 
     expect($result->hasCredit())->toBeTrue()
         ->and($result->hasPaymentStatus())->toBeFalse()
@@ -339,13 +276,7 @@ test('QueryResult → 判斷信用卡付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷 ATM 付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::VACC->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::VACC->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()
@@ -354,13 +285,7 @@ test('QueryResult → 判斷 ATM 付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷 WebATM 付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::WEBATM->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::WEBATM->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()
@@ -369,13 +294,7 @@ test('QueryResult → 判斷 WebATM 付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷超商條碼付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::BARCODE->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::BARCODE->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()
@@ -384,13 +303,7 @@ test('QueryResult → 判斷超商條碼付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷超商代碼付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::CVS->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::CVS->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()
@@ -399,13 +312,7 @@ test('QueryResult → 判斷超商代碼付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷 LINE Pay 付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::LINEPAY->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::LINEPAY->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()
@@ -414,13 +321,7 @@ test('QueryResult → 判斷 LINE Pay 付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷玉山 Wallet 付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::ESUNWALLET->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::ESUNWALLET->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeFalse()
@@ -429,13 +330,7 @@ test('QueryResult → 判斷玉山 Wallet 付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷台灣 Pay 付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::TAIWANPAY->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::TAIWANPAY->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeFalse()
@@ -444,13 +339,7 @@ test('QueryResult → 判斷台灣 Pay 付款詳細資訊', function () {
 });
 
 test('QueryResult → 判斷超商物流付款詳細資訊', function () {
-    $result = new QueryResult([
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
-            'PaymentType' => PaymentType::CVSCOM->value,
-        ],
-    ]);
+    $result = makeQueryResult(['PaymentType' => PaymentType::CVSCOM->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeTrue()

@@ -11,8 +11,42 @@ use Ycs77\NewebPay\Results\Trade\QueryResult;
 
 use function Pest\Laravel\partialMock;
 
-test('交易查詢 → 成功查詢', function () {
-    $expectedOptionsData = [
+beforeEach(function () {
+    Carbon::setTestNow('2025-01-01 00:00:00');
+
+    $this->responseData = [
+        'Status' => 'SUCCESS',
+        'Message' => '查詢成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'Amt' => 1050,
+            'TradeNo' => '23061500000000000',
+            'MerchantOrderNo' => 'Order001',
+            'TradeStatus' => '1',
+            'PaymentType' => 'CREDIT',
+            'CreateTime' => '2023-01-01 00:00:00',
+            'PayTime' => '2023-01-01 00:00:00',
+            'CheckCode' => '123456789',
+            'FundTime' => '2023-01-01',
+            'RespondCode' => '00',
+            'Auth' => '222111',
+            'ECI' => '',
+            'CloseAmt' => 120,
+            'CloseStatus' => 0,
+            'BackBalance' => 120,
+            'BackStatus' => 0,
+            'RespondMsg' => '授權測試',
+            'Inst' => 0,
+            'InstFirst' => 0,
+            'InstEach' => 0,
+            'PaymentMethod' => 'CREDIT',
+            'Card6No' => '400022',
+            'Card4No' => '1111',
+            'AuthBank' => 'CTBC',
+        ],
+    ];
+
+    $this->expectedOptionsData = [
         'MerchantID' => 'TestMerchantID1234',
         'Version' => '1.3',
         'RespondType' => 'JSON',
@@ -25,50 +59,20 @@ test('交易查詢 → 成功查詢', function () {
         'MerchantOrderNo' => 'Order001',
         'Amt' => 1050,
     ];
+});
 
+test('交易查詢 → 成功查詢', function () {
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encodeCheckValue')->andReturn('encrypted_data');
     $crypto->allows('verifyCheckCode');
 
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '查詢成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-                'TradeStatus' => '1',
-                'PaymentType' => 'CREDIT',
-                'CreateTime' => '2023-01-01 00:00:00',
-                'PayTime' => '2023-01-01 00:00:00',
-                'CheckCode' => '123456789',
-                'FundTime' => '2023-01-01',
-                'RespondCode' => '00',
-                'Auth' => '222111',
-                'ECI' => '',
-                'CloseAmt' => 120,
-                'CloseStatus' => 0,
-                'BackBalance' => 120,
-                'BackStatus' => 0,
-                'RespondMsg' => '授權測試',
-                'Inst' => 0,
-                'InstFirst' => 0,
-                'InstEach' => 0,
-                'PaymentMethod' => 'CREDIT',
-                'Card6No' => '400022',
-                'Card4No' => '1111',
-                'AuthBank' => 'CTBC',
-            ],
-        ], 200),
-    ]);
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::query()
         ->withOrder('Order001')
         ->withAmount(1050)
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->get();
 
@@ -79,66 +83,21 @@ test('交易查詢 → 成功查詢', function () {
         ->and($result->amount())->toBe(1050);
 });
 
-test('交易查詢 → 進階查詢', function () {
-    $expectedOptionsData = [
-        'MerchantID' => 'TestMerchantID1234',
-        'Version' => '1.3',
-        'RespondType' => 'JSON',
-        'CheckValue' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'MerchantOrderNo' => 'Order001',
-            'Amt' => 1050,
-        ],
-        'TimeStamp' => Carbon::now()->timestamp,
-        'MerchantOrderNo' => 'Order001',
-        'Amt' => 1050,
-        'Gateway' => 'Composite',
-    ];
+test('交易查詢 → 可指定複合式商店查詢交易', function () {
+    $this->expectedOptionsData['Gateway'] = 'Composite';
 
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encodeCheckValue')->andReturn('encrypted_data');
     $crypto->allows('verifyCheckCode');
 
-    Http::fake([
-        '*' => Http::response([
-            'Status' => 'SUCCESS',
-            'Message' => '查詢成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-                'TradeStatus' => '1',
-                'PaymentType' => 'CREDIT',
-                'CreateTime' => '2023-01-01 00:00:00',
-                'PayTime' => '2023-01-01 00:00:00',
-                'CheckCode' => '123456789',
-                'FundTime' => '2023-01-01',
-                'RespondCode' => '00',
-                'Auth' => '222111',
-                'ECI' => '',
-                'CloseAmt' => 120,
-                'CloseStatus' => 0,
-                'BackBalance' => 120,
-                'BackStatus' => 0,
-                'RespondMsg' => '授權測試',
-                'Inst' => 0,
-                'InstFirst' => 0,
-                'InstEach' => 0,
-                'PaymentMethod' => 'CREDIT',
-                'Card6No' => '400022',
-                'Card4No' => '1111',
-                'AuthBank' => 'CTBC',
-            ],
-        ], 200),
-    ]);
+    Http::fake(['*' => Http::response($this->responseData)]);
 
     $result = NewebPay::query()
         ->withOrder('Order001')
         ->withAmount(1050)
         ->forCompositeStore()
-        ->onPreparedOptions(function (Options $options) use ($expectedOptionsData) {
-            expect($options->toArray())->toBe($expectedOptionsData);
+        ->onPreparedOptions(function (Options $options) {
+            expect($options->toArray())->toBe($this->expectedOptionsData);
         })
         ->get();
 
@@ -146,39 +105,7 @@ test('交易查詢 → 進階查詢', function () {
 });
 
 test('交易查詢 → 模擬查詢交易結果', function () {
-    NewebPay::fake([
-        QueryResult::make([
-            'Status' => 'SUCCESS',
-            'Message' => '查詢成功',
-            'Result' => [
-                'MerchantID' => 'TestMerchantID1234',
-                'Amt' => 1050,
-                'TradeNo' => '23061500000000000',
-                'MerchantOrderNo' => 'Order001',
-                'TradeStatus' => '1',
-                'PaymentType' => 'CREDIT',
-                'CreateTime' => '2023-01-01 00:00:00',
-                'PayTime' => '2023-01-01 00:00:00',
-                'CheckCode' => '123456789',
-                'FundTime' => '2023-01-01',
-                'RespondCode' => '00',
-                'Auth' => '222111',
-                'ECI' => '',
-                'CloseAmt' => 120,
-                'CloseStatus' => 0,
-                'BackBalance' => 120,
-                'BackStatus' => 0,
-                'RespondMsg' => '授權測試',
-                'Inst' => 0,
-                'InstFirst' => 0,
-                'InstEach' => 0,
-                'PaymentMethod' => 'CREDIT',
-                'Card6No' => '400022',
-                'Card4No' => '1111',
-                'AuthBank' => 'CTBC',
-            ],
-        ]),
-    ]);
+    NewebPay::fake([QueryResult::make($this->responseData)]);
 
     $result = NewebPay::query()
         ->withOrder('Order001')

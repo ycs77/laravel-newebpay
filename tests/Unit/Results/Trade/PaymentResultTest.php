@@ -1,5 +1,7 @@
 <?php
 
+namespace Ycs77\NewebPay\Tests\Unit\Results\Trade;
+
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\BarcodePayStore;
 use Ycs77\NewebPay\Enums\CreditPaymentMethod;
@@ -12,43 +14,53 @@ use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Enums\TokenUseStatus;
 use Ycs77\NewebPay\Results\Trade\PaymentResult;
 
-test('PaymentResult → 解析付款結果', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '授權成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'ItemDesc' => '我的商品',
-            'PaymentType' => 'CREDIT',
-            'PayTime' => '2023-01-01 00:00:00',
-            'RespondCode' => '00',
-            'Auth' => '222111',
-            'Card6No' => '400022',
-            'Card4No' => '1111',
-            'Exp' => '6405',
-            'TokenUseStatus' => 0,
-            'InstFirst' => 0,
-            'InstEach' => 0,
-            'Inst' => 0,
-            'ECI' => '',
-            'PaymentMethod' => 'CREDIT',
-            'AuthBank' => 'CTBC',
-        ],
-    ];
-
-    $result = new PaymentResult([
+function makePaymentResult(string $message, array $fields, bool $withTradeSha = true): PaymentResult
+{
+    return new PaymentResult([
         'Status' => 'SUCCESS',
         'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
+        'TradeInfo' => [
+            'Status' => 'SUCCESS',
+            'Message' => $message,
+            'Result' => [
+                'MerchantID' => 'TestMerchantID1234',
+                'Amt' => 120,
+                'TradeNo' => '23061500000000000',
+                'MerchantOrderNo' => '1686759318',
+                'RespondType' => 'JSON',
+                'IP' => '127.0.0.1',
+                ...$fields,
+            ],
+        ],
+        ...($withTradeSha ? ['TradeSha' => 'TradeSha'] : []),
         'Version' => '2.0',
     ]);
+}
+
+function makeCreditPaymentResult(): PaymentResult
+{
+    return makePaymentResult('授權成功', [
+        'EscrowBank' => 'HNCB',
+        'ItemDesc' => '我的商品',
+        'PaymentType' => 'CREDIT',
+        'PayTime' => '2023-01-01 00:00:00',
+        'RespondCode' => '00',
+        'Auth' => '222111',
+        'Card6No' => '400022',
+        'Card4No' => '1111',
+        'Exp' => '6405',
+        'TokenUseStatus' => 0,
+        'InstFirst' => 0,
+        'InstEach' => 0,
+        'Inst' => 0,
+        'ECI' => '',
+        'PaymentMethod' => 'CREDIT',
+        'AuthBank' => 'CTBC',
+    ]);
+}
+
+test('PaymentResult → 解析付款結果', function () {
+    $result = makeCreditPaymentResult();
 
     expect($result->merchantID())->toBe('TestMerchantID1234')
         ->and($result->amount())->toBe(120)
@@ -62,42 +74,7 @@ test('PaymentResult → 解析付款結果', function () {
 });
 
 test('PaymentResult → 解析信用卡付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '授權成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'ItemDesc' => '我的商品',
-            'PaymentType' => 'CREDIT',
-            'PayTime' => '2023-01-01 00:00:00',
-            'RespondCode' => '00',
-            'Auth' => '222111',
-            'Card6No' => '400022',
-            'Card4No' => '1111',
-            'Exp' => '6405',
-            'TokenUseStatus' => 0,
-            'InstFirst' => 0,
-            'InstEach' => 0,
-            'Inst' => 0,
-            'ECI' => '',
-            'PaymentMethod' => 'CREDIT',
-            'AuthBank' => 'CTBC',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
-    ]);
+    $result = makeCreditPaymentResult();
 
     $credit = $result->credit();
 
@@ -125,30 +102,12 @@ test('PaymentResult → 解析信用卡付款', function () {
 });
 
 test('PaymentResult → 解析 ATM 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '取號成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'PaymentType' => 'VACC',
-            'PayTime' => '2023-01-01 00:00:00',
-            'PayBankCode' => null,
-            'PayerAccount5Code' => '12345',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('取號成功', [
+        'EscrowBank' => 'HNCB',
+        'PaymentType' => 'VACC',
+        'PayTime' => '2023-01-01 00:00:00',
+        'PayBankCode' => null,
+        'PayerAccount5Code' => '12345',
     ]);
 
     $atm = $result->atm();
@@ -160,30 +119,12 @@ test('PaymentResult → 解析 ATM 付款', function () {
 });
 
 test('PaymentResult → 解析 WebATM 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '付款完成',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'PaymentType' => 'WEBATM',
-            'PayTime' => '2023-01-01 00:00:00',
-            'PayBankCode' => '809',
-            'PayerAccount5Code' => '12345',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('付款完成', [
+        'EscrowBank' => 'HNCB',
+        'PaymentType' => 'WEBATM',
+        'PayTime' => '2023-01-01 00:00:00',
+        'PayBankCode' => '809',
+        'PayerAccount5Code' => '12345',
     ]);
 
     $atm = $result->atm();
@@ -195,31 +136,13 @@ test('PaymentResult → 解析 WebATM 付款', function () {
 });
 
 test('PaymentResult → 解析超商代碼付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '模擬付款成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'PaymentType' => 'CVS',
-            'CodeNo' => 'TEST1234567890',
-            'StoreType' => 4,
-            'StoreID' => 'S9999',
-            'PayTime' => '2023-01-01 00:00:00',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('模擬付款成功', [
+        'EscrowBank' => 'HNCB',
+        'PaymentType' => 'CVS',
+        'CodeNo' => 'TEST1234567890',
+        'StoreType' => 4,
+        'StoreID' => 'S9999',
+        'PayTime' => '2023-01-01 00:00:00',
     ]);
 
     $storeCode = $result->storeCode();
@@ -233,33 +156,15 @@ test('PaymentResult → 解析超商代碼付款', function () {
 });
 
 test('PaymentResult → 解析超商條碼付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '模擬銷帳成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => 'HNCB',
-            'PaymentType' => 'BARCODE',
-            'Barcode_1' => 'TEST1',
-            'Barcode_2' => 'TEST2',
-            'Barcode_3' => 'TEST3',
-            'RepayTimes' => 0,
-            'PayStore' => 'SEVEN',
-            'PayTime' => '2023-01-01 00:00:00',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('模擬銷帳成功', [
+        'EscrowBank' => 'HNCB',
+        'PaymentType' => 'BARCODE',
+        'Barcode_1' => 'TEST1',
+        'Barcode_2' => 'TEST2',
+        'Barcode_3' => 'TEST3',
+        'RepayTimes' => 0,
+        'PayStore' => 'SEVEN',
+        'PayTime' => '2023-01-01 00:00:00',
     ]);
 
     $storeBarcode = $result->storeBarcode();
@@ -275,36 +180,18 @@ test('PaymentResult → 解析超商條碼付款', function () {
 });
 
 test('PaymentResult → 解析物流付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '訂單資料建立成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => '-',
-            'PaymentType' => 'CVSCOM',
-            'StoreCode' => '019666',
-            'StoreType' => '全家',
-            'StoreName' => '全家台灣大道店',
-            'TradeType' => '1',
-            'StoreAddr' => '台中市中區台灣大道一段531號',
-            'CVSCOMName' => 'Lucas Yang',
-            'CVSCOMPhone' => '0900111222',
-            'LgsType' => 'C2C',
-            'LgsNo' => '-',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('訂單資料建立成功', [
+        'EscrowBank' => '-',
+        'PaymentType' => 'CVSCOM',
+        'StoreCode' => '019666',
+        'StoreType' => '全家',
+        'StoreName' => '全家台灣大道店',
+        'TradeType' => '1',
+        'StoreAddr' => '台中市中區台灣大道一段531號',
+        'CVSCOMName' => 'Lucas Yang',
+        'CVSCOMPhone' => '0900111222',
+        'LgsType' => 'C2C',
+        'LgsNo' => '-',
     ]);
 
     $lgs = $result->lgs();
@@ -323,28 +210,11 @@ test('PaymentResult → 解析物流付款', function () {
 });
 
 test('PaymentResult → 解析 ezPay 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '訂單資料建立成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => '-',
-            'ChannelID' => 'ALIPAY',
-            'ChannelNo' => 'NO0000000001',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'Version' => '2.0',
-    ]);
+    $result = makePaymentResult('訂單資料建立成功', [
+        'EscrowBank' => '-',
+        'ChannelID' => 'ALIPAY',
+        'ChannelNo' => 'NO0000000001',
+    ], withTradeSha: false);
 
     $ezPay = $result->ezPay();
 
@@ -357,29 +227,11 @@ test('PaymentResult → 解析 ezPay 付款', function () {
 });
 
 test('PaymentResult → 解析玉山 Wallet 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '訂單資料建立成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => '-',
-            'PaymentType' => 'ESUNWALLET',
-            'PayAmt' => 120,
-            'RedDisAmt' => 0,
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('訂單資料建立成功', [
+        'EscrowBank' => '-',
+        'PaymentType' => 'ESUNWALLET',
+        'PayAmt' => 120,
+        'RedDisAmt' => 0,
     ]);
 
     $esunWallet = $result->esunWallet();
@@ -391,28 +243,10 @@ test('PaymentResult → 解析玉山 Wallet 付款', function () {
 });
 
 test('PaymentResult → 解析台灣 Pay 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '訂單資料建立成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => '-',
-            'PaymentType' => 'TAIWANPAY',
-            'PayAmt' => 120,
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('訂單資料建立成功', [
+        'EscrowBank' => '-',
+        'PaymentType' => 'TAIWANPAY',
+        'PayAmt' => 120,
     ]);
 
     $taiwanPay = $result->taiwanPay();
@@ -423,31 +257,13 @@ test('PaymentResult → 解析台灣 Pay 付款', function () {
 });
 
 test('PaymentResult → 解析 BitoPay 付款', function () {
-    $tradeData = [
-        'Status' => 'SUCCESS',
-        'Message' => '付款成功',
-        'Result' => [
-            'MerchantID' => 'TestMerchantID1234',
-            'Amt' => 120,
-            'TradeNo' => '23061500000000000',
-            'MerchantOrderNo' => '1686759318',
-            'RespondType' => 'JSON',
-            'IP' => '127.0.0.1',
-            'EscrowBank' => '-',
-            'PaymentType' => 'BITOPAY',
-            'PayAmt' => 120,
-            'CryptoCurrency' => 'USDT',
-            'CryptoAmount' => '3.75',
-            'CryptoRate' => '32.0',
-        ],
-    ];
-
-    $result = new PaymentResult([
-        'Status' => 'SUCCESS',
-        'MerchantID' => 'TestMerchantID1234',
-        'TradeInfo' => $tradeData,
-        'TradeSha' => 'TradeSha',
-        'Version' => '2.0',
+    $result = makePaymentResult('付款成功', [
+        'EscrowBank' => '-',
+        'PaymentType' => 'BITOPAY',
+        'PayAmt' => 120,
+        'CryptoCurrency' => 'USDT',
+        'CryptoAmount' => '3.75',
+        'CryptoRate' => '32.0',
     ]);
 
     $bitoPay = $result->bitoPay();

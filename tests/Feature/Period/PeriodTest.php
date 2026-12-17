@@ -13,6 +13,35 @@ use Ycs77\NewebPay\Results\Period\AlterStatusResult;
 
 use function Pest\Laravel\partialMock;
 
+beforeEach(function () {
+    $this->alterStatusResponse = [
+        'Status' => 'SUCCESS',
+        'Message' => '修改成功',
+        'Result' => [
+            'MerOrderNo' => 'Order001',
+            'PeriodNo' => '20200101000000001',
+            'AlterType' => 'terminate',
+            'NewNextTime' => '2020-02-01',
+        ],
+    ];
+
+    $this->alterResponse = [
+        'Status' => 'SUCCESS',
+        'Message' => '修改成功',
+        'Result' => [
+            'MerOrderNo' => 'Order001',
+            'PeriodNo' => '20200101000000001',
+            'AlterAmt' => 1000,
+            'PeriodType' => 'D',
+            'PeriodPoint' => '3',
+            'NewNextAmt' => 1000,
+            'NewNextTime' => '2020-02-04',
+            'PeriodTimes' => 10,
+            'Extday' => '',
+        ],
+    ];
+});
+
 test('定期定額委託 → 成功建立委託', function () {
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encryptByAES')->andReturn('encrypted_data');
@@ -42,16 +71,7 @@ test('定期定額委託 → 成功修改委託狀態', function () {
 
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-    $crypto->allows('decryptByAES')->andReturn([
-        'Status' => 'SUCCESS',
-        'Message' => '修改成功',
-        'Result' => [
-            'MerOrderNo' => 'Order001',
-            'PeriodNo' => '20200101000000001',
-            'AlterType' => 'terminate',
-            'NewNextTime' => '2020-02-01',
-        ],
-    ]);
+    $crypto->allows('decryptByAES')->andReturn($this->alterStatusResponse);
 
     $result = NewebPay::period()
         ->alterStatus()
@@ -74,21 +94,7 @@ test('定期定額委託 → 成功修改委託內容', function () {
 
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encryptByAES')->andReturn('encrypted_data');
-    $crypto->allows('decryptByAES')->andReturn([
-        'Status' => 'SUCCESS',
-        'Message' => '修改成功',
-        'Result' => [
-            'MerOrderNo' => 'Order001',
-            'PeriodNo' => '20200101000000001',
-            'AlterAmt' => 1000,
-            'PeriodType' => 'D',
-            'PeriodPoint' => '3',
-            'NewNextAmt' => 1000,
-            'NewNextTime' => '2020-02-04',
-            'PeriodTimes' => 10,
-            'Extday' => '',
-        ],
-    ]);
+    $crypto->allows('decryptByAES')->andReturn($this->alterResponse);
 
     $result = NewebPay::period()
         ->alter()
@@ -106,25 +112,7 @@ test('定期定額委託 → 成功修改委託內容', function () {
 });
 
 test('定期定額委託 → 模擬修改委託金額', function () {
-    NewebPay::fake([
-        AlterResult::make([
-            'Period' => [
-                'Status' => 'SUCCESS',
-                'Message' => '修改成功',
-                'Result' => [
-                    'MerOrderNo' => 'Order001',
-                    'PeriodNo' => '20200101000000001',
-                    'AlterAmt' => 1000,
-                    'PeriodType' => 'D',
-                    'PeriodPoint' => '3',
-                    'NewNextAmt' => 1000,
-                    'NewNextTime' => '2020-02-04',
-                    'PeriodTimes' => 10,
-                    'Extday' => '',
-                ],
-            ],
-        ]),
-    ]);
+    NewebPay::fake([AlterResult::make(['Period' => $this->alterResponse])]);
 
     $result = NewebPay::period()
         ->alter()
@@ -147,20 +135,9 @@ test('定期定額委託 → 模擬修改委託金額', function () {
 });
 
 test('定期定額委託 → 模擬暫停委託', function () {
-    NewebPay::fake([
-        AlterStatusResult::make([
-            'period' => [
-                'Status' => 'SUCCESS',
-                'Message' => '修改成功',
-                'Result' => [
-                    'MerOrderNo' => 'Order001',
-                    'PeriodNo' => '20200101000000001',
-                    'AlterType' => 'suspend',
-                    'NewNextTime' => '2020-02-01',
-                ],
-            ],
-        ]),
-    ]);
+    $this->alterStatusResponse['Result']['AlterType'] = 'suspend';
+
+    NewebPay::fake([AlterStatusResult::make(['period' => $this->alterStatusResponse])]);
 
     $result = NewebPay::period()
         ->alterStatus()
@@ -180,20 +157,7 @@ test('定期定額委託 → 模擬暫停委託', function () {
 });
 
 test('定期定額委託 → 模擬終止委託', function () {
-    NewebPay::fake([
-        AlterStatusResult::make([
-            'period' => [
-                'Status' => 'SUCCESS',
-                'Message' => '修改成功',
-                'Result' => [
-                    'MerOrderNo' => 'Order001',
-                    'PeriodNo' => '20200101000000001',
-                    'AlterType' => 'terminate',
-                    'NewNextTime' => '2020-02-01',
-                ],
-            ],
-        ]),
-    ]);
+    NewebPay::fake([AlterStatusResult::make(['period' => $this->alterStatusResponse])]);
 
     $result = NewebPay::period()
         ->alterStatus()
@@ -213,20 +177,9 @@ test('定期定額委託 → 模擬終止委託', function () {
 });
 
 test('定期定額委託 → 模擬恢復委託', function () {
-    NewebPay::fake([
-        AlterStatusResult::make([
-            'period' => [
-                'Status' => 'SUCCESS',
-                'Message' => '修改成功',
-                'Result' => [
-                    'MerOrderNo' => 'Order001',
-                    'PeriodNo' => '20200101000000001',
-                    'AlterType' => 'restart',
-                    'NewNextTime' => '2020-02-01',
-                ],
-            ],
-        ]),
-    ]);
+    $this->alterStatusResponse['Result']['AlterType'] = 'restart';
+
+    NewebPay::fake([AlterStatusResult::make(['period' => $this->alterStatusResponse])]);
 
     $result = NewebPay::period()
         ->alterStatus()

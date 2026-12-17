@@ -1,23 +1,28 @@
 <?php
 
+namespace Ycs77\NewebPay\Tests\Unit\Results\Period;
+
 use Ycs77\NewebPay\Enums\PeriodStatus;
 use Ycs77\NewebPay\Results\Period\AlterStatusResult;
 
-test('AlterStatusResult → 解析修改委託狀態', function () {
-    $data = [
+function makeAlterStatusResult(string $type): AlterStatusResult
+{
+    return new AlterStatusResult([
         'period' => [
             'Status' => 'SUCCESS',
             'Message' => '修改成功',
             'Result' => [
                 'MerOrderNo' => 'Order001',
                 'PeriodNo' => '20200101000000001',
-                'AlterType' => 'terminate',
+                'AlterType' => $type,
                 'NewNextTime' => '2020-02-01',
             ],
         ],
-    ];
+    ]);
+}
 
-    $result = new AlterStatusResult($data);
+test('AlterStatusResult → 解析修改委託狀態', function () {
+    $result = makeAlterStatusResult('terminate');
 
     expect($result->status())->toBe('SUCCESS')
         ->and($result->isSuccess())->toBeTrue()
@@ -30,39 +35,9 @@ test('AlterStatusResult → 解析修改委託狀態', function () {
 });
 
 test('AlterStatusResult → 解析暫停委託狀態', function () {
-    $data = [
-        'period' => [
-            'Status' => 'SUCCESS',
-            'Message' => '修改成功',
-            'Result' => [
-                'MerOrderNo' => 'Order001',
-                'PeriodNo' => '20200101000000001',
-                'AlterType' => 'suspend',
-                'NewNextTime' => '2020-02-01',
-            ],
-        ],
-    ];
-
-    $result = new AlterStatusResult($data);
-
-    expect($result->periodStatus())->toBe(PeriodStatus::SUSPEND);
+    expect(makeAlterStatusResult('suspend')->periodStatus())->toBe(PeriodStatus::SUSPEND);
 });
 
 test('AlterStatusResult → 解析重啟委託狀態', function () {
-    $data = [
-        'period' => [
-            'Status' => 'SUCCESS',
-            'Message' => '修改成功',
-            'Result' => [
-                'MerOrderNo' => 'Order001',
-                'PeriodNo' => '20200101000000001',
-                'AlterType' => 'restart',
-                'NewNextTime' => '2020-02-01',
-            ],
-        ],
-    ];
-
-    $result = new AlterStatusResult($data);
-
-    expect($result->periodStatus())->toBe(PeriodStatus::RESTART);
+    expect(makeAlterStatusResult('restart')->periodStatus())->toBe(PeriodStatus::RESTART);
 });

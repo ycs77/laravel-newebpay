@@ -11,11 +11,13 @@ use Ycs77\NewebPay\Options\Options;
 
 use function Pest\Laravel\partialMock;
 
-test('MPG 金流 → 基本功能', function () {
+beforeEach(function () {
     $crypto = partialMock(Crypto::class);
     $crypto->allows('encryptByAES')->andReturn('encrypted_trade_data');
     $crypto->allows('hashBySHA')->andReturn('encrypted_sha_data');
+});
 
+test('MPG 金流 → 產生付款跳轉表單', function () {
     $response = NewebPay::payment()
         ->withOrder('Order001')
         ->withAmount(1050)
@@ -25,13 +27,12 @@ test('MPG 金流 → 基本功能', function () {
 
     expect($response)->toBeInstanceOf(Response::class)
         ->and($response->content())->toContain('action="https://ccore.newebpay.com/MPG/mpg_gateway"')
-        ->and($response->content())->toContain('action="https://ccore.newebpay.com/MPG/mpg_gateway"')
         ->and($response->content())->toContain('name="MerchantID" value="TestMerchantID1234"')
         ->and($response->content())->toContain('name="TradeInfo" value="encrypted_trade_data"')
         ->and($response->content())->toContain('name="TradeSha" value="encrypted_sha_data"');
 });
 
-test('MPG 金流 → 進階功能', function () {
+test('MPG 金流 → 付款表單可同時指定付款方式、繳費期限與回傳網址', function () {
     $expectedTradeData = [
         'MerchantID' => 'TestMerchantID1234',
         'RespondType' => 'JSON',
@@ -62,10 +63,6 @@ test('MPG 金流 → 進階功能', function () {
         'SAMSUNGPAY' => 1,
         'LINEPAY' => 1,
     ];
-
-    $crypto = partialMock(Crypto::class);
-    $crypto->allows('encryptByAES')->andReturn('encrypted_trade_data');
-    $crypto->allows('hashBySHA')->andReturn('encrypted_sha_data');
 
     $response = NewebPay::payment()
         ->withLang(LangType::EN)

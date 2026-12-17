@@ -1,9 +1,7 @@
 <?php
 
 use Carbon\Carbon;
-use Illuminate\Http\Response;
 use Ycs77\NewebPay\Builders\Trade\MPGBuilder;
-use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AtmBank;
@@ -15,45 +13,29 @@ use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
 use Ycs77\NewebPay\Factory;
-use Ycs77\NewebPay\Options\Options;
 use Ycs77\NewebPay\Url\PrependAppUrl;
 use Ycs77\NewebPay\Url\WithSessionIdKey;
 
 beforeEach(function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $this->factory = mock(Factory::class);
-    $this->factory->allows('baseUrl')->andReturn('https://example.com');
-
-    $this->config = [
+    $config = [
         'merchant_id' => 'TestMerchantID1234',
         'hash_key' => 'TestHashKey123456789',
         'hash_iv' => '17ef14e533ed1c18',
         'lang' => LangType::ZH_TW,
-        'timeout' => 30,
     ];
 
-    $this->crypto = mock(Crypto::class);
-    $this->crypto->allows('setHashKey');
-    $this->crypto->allows('setHashIv');
-    $this->crypto->allows('encryptByAES')->andReturn('encrypted_data');
-    $this->crypto->allows('hashBySHA')->andReturn('encrypted_data');
+    $withSessionIdKey = mock(WithSessionIdKey::class);
+    $withSessionIdKey->allows('handle')->andReturnArg(0);
 
-    $this->httpTransporter = mock(HttpTransporter::class);
+    $prependAppUrl = mock(PrependAppUrl::class);
+    $prependAppUrl->allows('handle')->andReturnArg(0);
 
-    $this->response = new Response('<div>redirect form</div>');
-
-    $this->formRedirectTransporter = mock(FormRedirectTransporter::class);
-    $this->formRedirectTransporter->allows('send')->andReturn($this->response);
-
-    $this->withSessionIdKey = mock(WithSessionIdKey::class);
-    $this->withSessionIdKey->allows('handle')->andReturnUsing(fn (string $url) => $url);
-
-    $this->prependAppUrl = mock(PrependAppUrl::class);
-    $this->prependAppUrl->allows('handle')->andReturnUsing(fn (string $url) => $url);
+    $this->builder = new MPGBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config);
 });
 
-test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', function () {
+test('MPGBuilder → 預設不指定付款方式', function () {
     $expectedTradeInfoData = [
         'MerchantID' => 'TestMerchantID1234',
         'RespondType' => 'JSON',
@@ -69,8 +51,7 @@ test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', funct
         'Email' => 'customer@example.com',
     ];
 
-    $response = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+    $options = $this->builder
         ->withOrder('Order001')
         ->withAmount(1050)
         ->withItemDescription('測試商品')
@@ -78,205 +59,138 @@ test('MPGBuilder → 基本設定（預設不啟用任何付款方式）', funct
         ->withReturnUrl('http://localhost/pay/callback')
         ->withNotifyUrl('http://localhost/pay/notify')
         ->withCustomerUrl('http://localhost/pay/customer')
-        ->onPreparedOptions(function (Options $options) use ($expectedTradeInfoData) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            // 未顯式設定任何付款方式時，不應出現任何付款方式參數
-            expect($tradeInfo)->toBe($expectedTradeInfoData);
-            expect($tradeInfo)->not->toHaveKey('CREDIT');
-            expect($tradeInfo)->not->toHaveKey('WEBATM');
-            expect($tradeInfo)->not->toHaveKey('VACC');
-        })
-        ->submit();
+        ->options();
 
-    expect($response)->toBeInstanceOf(Response::class);
+    expect($options->toArray()['TradeInfo'])->toBe($expectedTradeInfoData);
 });
 
-test('MPGBuilder → 設定繳費有效期限（withExpireDate）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withExpireDate(14)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ExpireDate', '20250115');
-            expect($tradeInfo)->not->toHaveKey('ExpireTime');
-        })
-        ->submit();
+test('MPGBuilder → 以天數設定繳費期限時不指定截止時間', function () {
+    $options = $this->builder->withExpireDate(14)->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('ExpireDate', '20250115')
+        ->not->toHaveKey('ExpireTime');
 });
 
-test('MPGBuilder → 設定繳費有效期限字串（withExpireDate）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withExpireDate('2025-02-01')
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ExpireDate', '20250201');
-        })
-        ->submit();
+test('MPGBuilder → 可指定繳費截止日期', function () {
+    $options = $this->builder->withExpireDate('2025-02-01')->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('ExpireDate', '20250201');
 });
 
-test('MPGBuilder → 設定繳費截止時間跨日（withExpireTime）', function () {
+test('MPGBuilder → 繳費截止時間跨日時會更新繳費日期', function () {
     Carbon::setTestNow('2025-01-01 23:50:00');
 
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withExpireTime(30)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ExpireDate', '20250102');
-            expect($tradeInfo)->toHaveKey('ExpireTime', '002000');
-        })
-        ->submit();
+    $options = $this->builder->withExpireTime(30)->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('ExpireDate', '20250102')
+        ->toHaveKey('ExpireTime', '002000');
 });
 
-test('MPGBuilder → 設定繳費有效期限與截止時間（withExpireDate + withExpireTime）', function () {
+test('MPGBuilder → 可同時指定繳費期限與截止時間', function () {
     Carbon::setTestNow('2025-01-01 10:25:30');
 
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+    $options = $this->builder
         ->withExpireDate(14)
         ->withExpireTime(30)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ExpireDate', '20250115');
-            expect($tradeInfo)->toHaveKey('ExpireTime', '105530');
-        })
-        ->submit();
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('ExpireDate', '20250115')
+        ->toHaveKey('ExpireTime', '105530');
 });
 
-test('MPGBuilder → 設定繳費截止時間字串（withExpireTime）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withExpireTime('18:30:00')
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ExpireTime', '183000');
-        })
-        ->submit();
+test('MPGBuilder → 可指定繳費截止時間', function () {
+    $options = $this->builder->withExpireTime('18:30:00')->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('ExpireTime', '183000');
 });
 
-test('MPGBuilder → 啟用信用卡（withCredit）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCredit()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDIT', 1);
-            expect($tradeInfo)->not->toHaveKey('CreditRed');
-            expect($tradeInfo)->not->toHaveKey('InstFlag');
-        })
-        ->submit();
+test('MPGBuilder → 信用卡預設不啟用紅利與分期', function () {
+    $options = $this->builder->withCredit()->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('CREDIT', 1)
+        ->not->toHaveKey('CreditRed')
+        ->not->toHaveKey('InstFlag');
 });
 
-test('MPGBuilder → 信用卡啟用紅利交易（withCredit red）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCredit(red: true)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDIT', 1);
-            expect($tradeInfo)->toHaveKey('CreditRed', 1);
-        })
-        ->submit();
+test('MPGBuilder → 信用卡啟用紅利交易', function () {
+    $options = $this->builder->withCredit(red: true)->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('CREDIT', 1)
+        ->toHaveKey('CreditRed', 1);
 });
 
-test('MPGBuilder → 信用卡啟用單個分期付款選項（withCredit inst）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCredit(inst: CreditInst::P3)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDIT', 1);
-            expect($tradeInfo)->toHaveKey('InstFlag', '3');
-        })
-        ->submit();
+test('MPGBuilder → 信用卡可指定單一期數', function () {
+    $options = $this->builder->withCredit(inst: CreditInst::P3)->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('CREDIT', 1)
+        ->toHaveKey('InstFlag', '3');
 });
 
-test('MPGBuilder → 信用卡啟用多個分期付款選項（withCredit inst array）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCredit(inst: [CreditInst::P3, CreditInst::P6, CreditInst::P12])
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDIT', 1);
-            expect($tradeInfo)->toHaveKey('InstFlag', '3,6,12');
-        })
-        ->submit();
+test('MPGBuilder → 信用卡可指定多種分期期數', function () {
+    $options = $this->builder->withCredit(inst: [CreditInst::P3, CreditInst::P6, CreditInst::P12])->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('CREDIT', 1)
+        ->toHaveKey('InstFlag', '3,6,12');
 });
 
-test('MPGBuilder → 信用卡紅利與分期同時設定（withCredit red + inst）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCredit(red: true, inst: [CreditInst::P3, CreditInst::P6])
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDIT', 1);
-            expect($tradeInfo)->toHaveKey('CreditRed', 1);
-            expect($tradeInfo)->toHaveKey('InstFlag', '3,6');
-        })
-        ->submit();
+test('MPGBuilder → 信用卡紅利與分期同時設定', function () {
+    $options = $this->builder->withCredit(red: true, inst: [CreditInst::P3, CreditInst::P6])->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('CREDIT', 1)
+        ->toHaveKey('CreditRed', 1)
+        ->toHaveKey('InstFlag', '3,6');
 });
 
-test('MPGBuilder → 信用卡記憶卡號（withCreditRemember）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+test('MPGBuilder → 信用卡記憶卡號', function () {
+    $options = $this->builder
         ->withCredit()
         ->withCreditRemember('john@example.com')
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('TokenTerm', 'john@example.com');
-            expect($tradeInfo)->not->toHaveKey('TokenTermDemand'); // 藍新預設為 1
-        })
-        ->submit();
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('TokenTerm', 'john@example.com');
+    expect($options->toArray()['TradeInfo'])->not->toHaveKey('TokenTermDemand'); // 藍新預設為 1
 });
 
-test('MPGBuilder → 啟用 WebATM（withWebAtm）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withWebAtm()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('WEBATM', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 WebATM', function () {
+    $options = $this->builder->withWebAtm()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('WEBATM', 1);
 });
 
-test('MPGBuilder → 啟用 ATM 轉帳（withAtmTransfer）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withAtmTransfer()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('VACC', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 ATM 轉帳', function () {
+    $options = $this->builder->withAtmTransfer()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('VACC', 1);
 });
 
-test('MPGBuilder → 指定單個轉帳銀行（withAtmBank）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+test('MPGBuilder → 可指定一家轉帳銀行', function () {
+    $options = $this->builder
         ->withAtmTransfer()
         ->withAtmBank(AtmBank::BOT)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('BankType', 'BOT');
-        })
-        ->submit();
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('BankType', 'BOT');
 });
 
-test('MPGBuilder → 指定多個轉帳銀行（withAtmBank array）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+test('MPGBuilder → 可指定多家轉帳銀行', function () {
+    $options = $this->builder
         ->withAtmTransfer()
         ->withAtmBank([AtmBank::BOT, AtmBank::HNCB])
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('BankType', 'BOT,HNCB');
-        })
-        ->submit();
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('BankType', 'BOT,HNCB');
 });
 
 test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號', function (AtmSourceType $type, int $value) {
-    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+    $options = $this->builder
         ->withAtmTransfer()
         ->withAtmSource($type, '004', '012345678901')
         ->options();
@@ -289,8 +203,7 @@ test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號', function (AtmSourceType
 })->with([[AtmSourceType::KGI_FIXED, 1], [AtmSourceType::ALL_FIXED, 3]]);
 
 test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號不可缺少銀行代碼或帳號', function (AtmSourceType $type, ?string $bankId, ?string $accountNo) {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->withAtmSource($type, $bankId, $accountNo);
+    $this->builder->withAtmSource($type, $bankId, $accountNo);
 })->with([
     [AtmSourceType::KGI_FIXED, null, '012345678901'],
     [AtmSourceType::KGI_FIXED, '004', ' '],
@@ -299,7 +212,7 @@ test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號不可缺少銀行代碼�
 ])->throws(InvalidArgumentException::class);
 
 test('MPGBuilder → 智慧 ATM 2.0 付款人自行輸入', function () {
-    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+    $options = $this->builder
         ->withAtmTransfer()
         ->withAtmSource(AtmSourceType::KGI_EDITABLE)
         ->options();
@@ -311,7 +224,7 @@ test('MPGBuilder → 智慧 ATM 2.0 付款人自行輸入', function () {
 });
 
 test('MPGBuilder → 智慧 ATM 2.0 預填可修改的匯款資料並保留轉帳銀行設定', function () {
-    $options = (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
+    $options = $this->builder
         ->withAtmTransfer()
         ->withAtmBank([AtmBank::BOT, AtmBank::KGI])
         ->withAtmSource(AtmSourceType::ALL_EDITABLE, '004', '012345678901')
@@ -324,236 +237,140 @@ test('MPGBuilder → 智慧 ATM 2.0 預填可修改的匯款資料並保留轉�
     expect($tradeInfo['BankType'])->toBe('BOT,KGI');
 });
 
-test('MPGBuilder → 啟用國民旅遊卡（withNationalTravelCard）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withNationalTravelCard(NTCBLocate::HSINCHU_CITY, '2020-01-01', '2020-01-01')
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('NTCB', 1);
-            expect($tradeInfo)->toHaveKey('NTCBLocate', '005');
-            expect($tradeInfo)->toHaveKey('NTCBStartDate', '2020-01-01');
-            expect($tradeInfo)->toHaveKey('NTCBEndDate', '2020-01-01');
-        })
-        ->submit();
+test('MPGBuilder → 啟用國民旅遊卡', function () {
+    $options = $this->builder->withNationalTravelCard(NTCBLocate::HSINCHU_CITY, '2020-01-01', '2020-01-01')->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('NTCB', 1)
+        ->toHaveKey('NTCBLocate', '005')
+        ->toHaveKey('NTCBStartDate', '2020-01-01')
+        ->toHaveKey('NTCBEndDate', '2020-01-01');
 });
 
-test('MPGBuilder → 啟用 Apple Pay（withApplePay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withApplePay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('APPLEPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 Apple Pay', function () {
+    $options = $this->builder->withApplePay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('APPLEPAY', 1);
 });
 
-test('MPGBuilder → 啟用 Google Pay（withGooglePay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withGooglePay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ANDROIDPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 Google Pay', function () {
+    $options = $this->builder->withGooglePay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('ANDROIDPAY', 1);
 });
 
-test('MPGBuilder → 啟用 Samsung Pay（withSamsungPay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withSamsungPay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('SAMSUNGPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 Samsung Pay', function () {
+    $options = $this->builder->withSamsungPay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('SAMSUNGPAY', 1);
 });
 
-test('MPGBuilder → 啟用 LINE Pay（withLinePay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withLinePay(imageUrl: 'http://example.com/your-image-url')
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('LINEPAY', 1);
-            expect($tradeInfo)->toHaveKey('ImageUrl', 'http://example.com/your-image-url');
-        })
-        ->submit();
+test('MPGBuilder → LINE Pay 可指定商品圖片', function () {
+    $options = $this->builder->withLinePay(imageUrl: 'http://example.com/your-image-url')->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('LINEPAY', 1)
+        ->toHaveKey('ImageUrl', 'http://example.com/your-image-url');
 });
 
-test('MPGBuilder → 啟用 LINE Pay 不帶產品圖檔（withLinePay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withLinePay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('LINEPAY', 1);
-            expect($tradeInfo)->not->toHaveKey('ImageUrl');
-        })
-        ->submit();
+test('MPGBuilder → LINE Pay 未指定商品圖片時不傳圖片網址', function () {
+    $options = $this->builder->withLinePay()->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('LINEPAY', 1)
+        ->not->toHaveKey('ImageUrl');
 });
 
-test('MPGBuilder → 啟用 TWQR（withTwqr）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withTwqr()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('TWQR', 1);
-            expect($tradeInfo)->not->toHaveKey('TWQR_LifeTime');
-        })
-        ->submit();
+test('MPGBuilder → 啟用 TWQR 時預設不指定有效秒數', function () {
+    $options = $this->builder->withTwqr()->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('TWQR', 1)
+        ->not->toHaveKey('TWQR_LifeTime');
 });
 
-test('MPGBuilder → 設定 TWQR 有效秒數（withTwqr）', function (int $lifetime) {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withTwqr(lifetime: $lifetime)
-        ->onPreparedOptions(function (Options $options) use ($lifetime) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('TWQR', 1);
-            expect($tradeInfo)->toHaveKey('TWQR_LifeTime', $lifetime);
-        })
-        ->submit();
+test('MPGBuilder → TWQR 可指定 QR Code 有效秒數', function (int $lifetime) {
+    $options = $this->builder->withTwqr(lifetime: $lifetime)->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('TWQR', 1)
+        ->toHaveKey('TWQR_LifeTime', $lifetime);
 })->with([600, 86400, 2678400, 2678401]);
 
-test('MPGBuilder → 啟用銀聯卡（withUnionPay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withUnionPay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('UNIONPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用銀聯卡', function () {
+    $options = $this->builder->withUnionPay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('UNIONPAY', 1);
 });
 
-test('MPGBuilder → 啟用美國運通卡（withAmericanExpress）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withAmericanExpress()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CREDITAE', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用美國運通卡', function () {
+    $options = $this->builder->withAmericanExpress()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('CREDITAE', 1);
 });
 
-test('MPGBuilder → 啟用玉山 Wallet（withEsunWallet）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withEsunWallet()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('ESUNWALLET', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用玉山 Wallet', function () {
+    $options = $this->builder->withEsunWallet()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('ESUNWALLET', 1);
 });
 
-test('MPGBuilder → 啟用台灣 Pay（withTaiwanPay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withTaiwanPay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('TAIWANPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用台灣 Pay', function () {
+    $options = $this->builder->withTaiwanPay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('TAIWANPAY', 1);
 });
 
-test('MPGBuilder → 電子支付 QR Code 模式（withWalletQRCode）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withWalletQRCode()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('WalletDisplayMode', 1);
-        })
-        ->submit();
+test('MPGBuilder → 電子支付 QR Code 模式', function () {
+    $options = $this->builder->withWalletQRCode()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('WalletDisplayMode', 1);
 });
 
-test('MPGBuilder → 啟用 BitoPay（withBitoPay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withBitoPay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('BITOPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用 BitoPay', function () {
+    $options = $this->builder->withBitoPay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('BITOPAY', 1);
 });
 
-test('MPGBuilder → 啟用簡單付微信支付（withEzPayWeChat）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withEzPayWeChat()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('EZPWECHAT', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用簡單付微信支付', function () {
+    $options = $this->builder->withEzPayWeChat()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('EZPWECHAT', 1);
 });
 
-test('MPGBuilder → 啟用簡單付支付寶（withEzPayAlipay）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withEzPayAlipay()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('EZPALIPAY', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用簡單付支付寶', function () {
+    $options = $this->builder->withEzPayAlipay()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('EZPALIPAY', 1);
 });
 
-test('MPGBuilder → 啟用超商代碼繳費（withCvsCode）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withCvsCode()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CVS', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用超商代碼繳費', function () {
+    $options = $this->builder->withCvsCode()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('CVS', 1);
 });
 
-test('MPGBuilder → 啟用條碼繳費（withBarcode）', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withBarcode()
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('BARCODE', 1);
-        })
-        ->submit();
+test('MPGBuilder → 啟用條碼繳費', function () {
+    $options = $this->builder->withBarcode()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('BARCODE', 1);
 });
 
 test('MPGBuilder → 啟用超商取貨付款', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withLogisticsPayment(CVSCOM::PAY)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('CVSCOM', 2);
-        })
-        ->submit();
+    $options = $this->builder->withLogisticsPayment(CVSCOM::PAY)->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('CVSCOM', 2);
 });
 
-test('MPGBuilder → 啟用 B2B 超商大宗寄倉', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
-        ->withLogisticsType(LgsType::B2C)
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
-            expect($tradeInfo)->toHaveKey('LgsType', 'B2C');
-        })
-        ->submit();
+test('MPGBuilder → 啟用 B2C 超商大宗寄倉', function () {
+    $options = $this->builder->withLogisticsType(LgsType::B2C)->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('LgsType', 'B2C');
 });
 
-test('MPGBuilder → LINE Pay 活動明細設定', function () {
-    (new MPGBuilder($this->factory, $this->crypto, $this->httpTransporter, $this->withSessionIdKey, $this->prependAppUrl, $this->config))
-        ->setFormRedirectTransporter($this->formRedirectTransporter)
+test('MPGBuilder → LINE Pay 訂單可同時包含一般商品、定率與定額活動商品', function () {
+    $options = $this->builder
         ->withItem('一般商品', 100, ItemType::PRODUCT, 'Item001')
         ->withItem('定率商品', 100, ItemType::PRODUCT, 'Item002', linePayActiveCode: 'Campaign001', linePayActiveAmount: 100)
         ->withItems([
@@ -566,20 +383,17 @@ test('MPGBuilder → LINE Pay 活動明細設定', function () {
                 'linePayActiveQuantity' => 2,
             ],
         ])
-        ->onPreparedOptions(function (Options $options) {
-            $tradeInfo = $options->toArray()['TradeInfo'];
+        ->options();
 
-            expect(json_decode($tradeInfo['OrderDetail'], true, 512, JSON_THROW_ON_ERROR))->toBe([
-                ['ItemName' => '一般商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item001'],
-                [
-                    'ItemName' => '定率商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item002',
-                    'LinepayActiveCode' => 'Campaign001', 'LinepayActiveAmount' => 100, 'LinepayActiveQuantity' => 0,
-                ],
-                [
-                    'ItemName' => '定額商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item003',
-                    'LinepayActiveCode' => 'Campaign002', 'LinepayActiveAmount' => 0, 'LinepayActiveQuantity' => 2,
-                ],
-            ]);
-        })
-        ->submit();
+    expect(json_decode($options->toArray()['TradeInfo']['OrderDetail'], true, 512, JSON_THROW_ON_ERROR))->toBe([
+        ['ItemName' => '一般商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item001'],
+        [
+            'ItemName' => '定率商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item002',
+            'LinepayActiveCode' => 'Campaign001', 'LinepayActiveAmount' => 100, 'LinepayActiveQuantity' => 0,
+        ],
+        [
+            'ItemName' => '定額商品', 'ItemAmt' => 100, 'ItemType' => 1, 'ItemOrderNo' => 'Item003',
+            'LinepayActiveCode' => 'Campaign002', 'LinepayActiveAmount' => 0, 'LinepayActiveQuantity' => 2,
+        ],
+    ]);
 });
