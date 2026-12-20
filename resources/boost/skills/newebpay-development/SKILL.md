@@ -1,6 +1,6 @@
 ---
 name: newebpay-development
-description: Laravel 藍新金流／NewebPay 整合：付款、回傳與 Notify、交易查詢、信用卡取消授權／請款／退款、定期定額。
+description: Laravel 藍新金流／NewebPay 整合：付款、回傳與 Notify、交易查詢、信用卡取消授權／請款／退款、電子錢包退款、定期定額。
 ---
 
 # Laravel NewebPay 整合
@@ -16,6 +16,7 @@ description: Laravel 藍新金流／NewebPay 整合：付款、回傳與 Notify�
 | 解析 ATM／超商取號 | `NewebPay::customer($request)` |
 | 查詢交易 | `NewebPay::query()->…->get()` |
 | 信用卡取消授權、請款、退款 | `NewebPay::creditCard()` 後接 `reverse()`、`capture()` 或 `refund()`，再 `…->send()` |
+| 電子錢包退款（TWQR） | `NewebPay::eWallet()->refund()->withTwqr()->…->send()` |
 | 建立定期定額 | `NewebPay::period()->create()->…->submit()` |
 | 接收定期定額結果 | `periodResult($request)`、`periodNotify($request)` |
 
@@ -24,7 +25,7 @@ description: Laravel 藍新金流／NewebPay 整合：付款、回傳與 Notify�
 1. 依需求從下方索引讀取規則。
 2. 在應用程式的訂單流程填入訂單編號、整數金額、商品資訊與付款方式。
 3. 以對應的 `NewebPay` 方法解析藍新 POST；將畫面返回與訂單狀態處理分開。
-4. 驗證所選流程的可觀察結果：查詢、信用卡操作、callback 與 notify 要涵蓋成功與失敗；若實作 notify，要確認同一筆訂單重送時不會再次完成或履約；`submit()` 則驗證回應含藍新付款表單與必要加密欄位。
+4. 驗證所選流程的可觀察結果：查詢、信用卡操作、電子錢包退款、callback 與 notify 要涵蓋成功與失敗；若實作 notify，要確認同一筆訂單重送時不會再次完成或履約；`submit()` 則驗證回應含藍新付款表單與必要加密欄位。
 
 ## 規則索引
 

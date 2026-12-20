@@ -57,7 +57,7 @@ if ($result->hasAtm()) {
 
 定期定額建立結果和每期通知使用各自的解析方法。成功後可讀取委託單號、授權期數與授權資料；每期通知則可讀取本期金額、已授權期數與下期授權日。
 
-查詢、信用卡操作與定期定額 API 失敗時可能拋出 `NewebPayException`。需要顯示或紀錄 API 錯誤時，取得狀態與訊息： 
+查詢、信用卡操作、電子錢包退款與定期定額 API 失敗時可能拋出 `NewebPayException`（電子錢包退款回應雜湊驗證或解密失敗時會拋出 `DecryptException`）。需要顯示或紀錄 API 錯誤時，取得狀態與訊息：
 
 ```php
 use Ycs77\NewebPay\Exceptions\NewebPayException;

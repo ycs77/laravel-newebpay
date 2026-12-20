@@ -40,6 +40,34 @@ class Crypto
     }
 
     /**
+     * 使用 AES 加密 JSON 資料
+     *
+     * @throws EncryptException
+     */
+    public function encryptJsonByAES(array $data): string
+    {
+        try {
+            $dataStr = json_encode($data, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new EncryptException('加密錯誤', previous: $e);
+        }
+
+        $value = openssl_encrypt(
+            $dataStr,
+            'AES-256-CBC',
+            $this->hashKey,
+            OPENSSL_RAW_DATA,
+            $this->hashIV
+        );
+
+        if ($value === false) {
+            throw new EncryptException('加密錯誤');
+        }
+
+        return bin2hex($value);
+    }
+
+    /**
      * 使用 AES 解密
      *
      * @throws DecryptException

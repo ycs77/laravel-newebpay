@@ -52,7 +52,7 @@ abstract class Builder
      *
      * @throws NewebPayException
      */
-    protected function sendRequest(array $requestData): array
+    protected function sendRequest(array $requestData, string $successStatus = 'SUCCESS'): array
     {
         $this->httpTransporter->setTimeout($this->config['timeout']);
 
@@ -63,7 +63,7 @@ abstract class Builder
 
         $data = $response->json();
 
-        if (isset($data['Status']) && $data['Status'] !== 'SUCCESS') {
+        if (isset($data['Status']) && $data['Status'] !== $successStatus) {
             throw new NewebPayException(
                 $data['Status'], $data['Message'], $requestData['url'], $requestData['formData']
             );
@@ -103,6 +103,17 @@ abstract class Builder
         if (isset($formData['PostData_'])) {
             $formData['PostData_'] = $this->crypto->encryptByAES(
                 $formData['PostData_']
+            );
+        }
+
+        // 如果有 EncryptData_ 則進行加密和產生 SHA
+        if (isset($formData['EncryptData_'])) {
+            $formData['EncryptData_'] = $this->crypto->encryptJsonByAES(
+                $formData['EncryptData_']
+            );
+
+            $formData['HashData_'] = $this->crypto->hashBySHA(
+                $formData['EncryptData_']
             );
         }
 

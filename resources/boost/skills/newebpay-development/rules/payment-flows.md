@@ -100,15 +100,16 @@ Route::post('/pay/notify', function (Request $request) {
 
 ## 其他付款操作
 
-查詢與信用卡操作會直接取得 Result：
+查詢、信用卡操作與電子錢包退款會直接取得 Result：
 
 | 操作 | 使用方式 |
 | --- | --- |
 | 取消授權 | `NewebPay::creditCard()->reverse()->…->send()` |
 | 請款 | `NewebPay::creditCard()->capture()->…->send()` |
 | 取消請款 | `NewebPay::creditCard()->capture()->reverse()->…->send()` |
-| 退款 | `NewebPay::creditCard()->refund()->…->send()` |
+| 信用卡退款 | `NewebPay::creditCard()->refund()->…->send()` |
 | 取消退款 | `NewebPay::creditCard()->refund()->reverse()->…->send()` |
+| 電子錢包退款（TWQR） | `NewebPay::eWallet()->refund()->withTwqr()->…->send()` |
 
 ```php
 $result = NewebPay::query()
@@ -121,6 +122,13 @@ $refund = NewebPay::creditCard()
     ->withOrder('Order001')
     ->withAmount(1050)
     ->send();
+
+$eWalletRefund = NewebPay::eWallet()
+    ->refund()
+    ->withTwqr()
+    ->withOrder('Order001')
+    ->withAmount(100)
+    ->send();
 ```
 
-信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。
+信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。電子錢包退款目前僅支援 TWQR（須呼叫 `withTwqr()`），僅接受商店訂單編號，支援多次部分退款且一經發動無法取消。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。

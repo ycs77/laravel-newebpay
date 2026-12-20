@@ -13,6 +13,7 @@ use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Options\Options;
 use Ycs77\NewebPay\Resources\CreditCard;
 use Ycs77\NewebPay\Resources\Customer;
+use Ycs77\NewebPay\Resources\EWallet;
 use Ycs77\NewebPay\Resources\Payment;
 use Ycs77\NewebPay\Resources\PaymentQuery;
 use Ycs77\NewebPay\Resources\PaymentResult;
@@ -119,6 +120,16 @@ class Factory
     public function creditCard(): CreditCard
     {
         return new CreditCard(
+            $this, $this->crypto, $this->httpTransporter
+        );
+    }
+
+    /**
+     * 電子錢包相關功能
+     */
+    public function eWallet(): EWallet
+    {
+        return new EWallet(
             $this, $this->crypto, $this->httpTransporter
         );
     }
