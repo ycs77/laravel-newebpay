@@ -56,7 +56,9 @@ final class CreateOptions extends Options
                 'RespondType' => 'JSON',
                 'Version' => '1.5',
                 'TimeStamp' => Carbon::now()->timestamp,
-                'LangType' => $this->lang !== null && $this->lang !== LangType::ZH_TW ? $this->lang->value : null,
+                'LangType' => $this->lang instanceof LangType && $this->lang !== LangType::ZH_TW
+                    ? $this->lang->value
+                    : null,
                 'MerOrderNo' => $this->orderNo,
                 'ProdDesc' => $this->itemDescription,
                 'PeriodAmt' => $this->amount,

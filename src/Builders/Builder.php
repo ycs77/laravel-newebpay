@@ -117,7 +117,7 @@ abstract class Builder
      */
     protected function getPreparedOptions(): Options
     {
-        if ($this->preparedOptions) {
+        if ($this->preparedOptions instanceof Options) {
             return $this->preparedOptions;
         }
 

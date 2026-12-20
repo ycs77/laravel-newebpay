@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\CreditCard\CaptureOptions;
 use Ycs77\NewebPay\Resources\CreditCard as CreditCardResource;
 use Ycs77\NewebPay\Results\CreditCard\CaptureResult;
+use Ycs77\NewebPay\Results\Result;
 
 #[Resource(CreditCardResource::class, 'capture')]
 final class CaptureBuilder extends Builder
@@ -92,7 +93,7 @@ final class CaptureBuilder extends Builder
      */
     public function send(): CaptureResult
     {
-        if ($result = $this->record()) {
+        if (($result = $this->record()) instanceof Result) {
             return $result;
         }
 

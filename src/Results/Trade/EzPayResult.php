@@ -12,7 +12,7 @@ class EzPayResult extends Result
      */
     public function isEzPay(): bool
     {
-        return $this->channelId() !== null;
+        return $this->channelId() instanceof EzPayChannel;
     }
 
     /**

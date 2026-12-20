@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\CreditCard\ReverseOptions;
 use Ycs77\NewebPay\Resources\CreditCard as CreditCardResource;
 use Ycs77\NewebPay\Results\CreditCard\ReverseResult;
+use Ycs77\NewebPay\Results\Result;
 
 #[Resource(CreditCardResource::class, 'reverse')]
 final class ReverseBuilder extends Builder
@@ -82,7 +83,7 @@ final class ReverseBuilder extends Builder
      */
     public function send(): ReverseResult
     {
-        if ($result = $this->record()) {
+        if (($result = $this->record()) instanceof Result) {
             return $result;
         }
 

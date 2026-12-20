@@ -7,6 +7,7 @@ use Ycs77\NewebPay\Attributes\Resource;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Options\Trade\QueryOptions;
 use Ycs77\NewebPay\Resources\PaymentQuery;
+use Ycs77\NewebPay\Results\Result;
 use Ycs77\NewebPay\Results\Trade\QueryResult;
 
 #[Resource(PaymentQuery::class, 'query')]
@@ -86,7 +87,7 @@ class QueryBuilder extends Builder
      */
     public function get(): QueryResult
     {
-        if ($result = $this->record()) {
+        if (($result = $this->record()) instanceof Result) {
             return $result;
         }
 

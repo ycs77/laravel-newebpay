@@ -1,18 +1,20 @@
 <?php
 
 use Rector\Config\RectorConfig;
-use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 
 return RectorConfig::configure()
     ->withPaths([
         __DIR__.'/src',
+        __DIR__.'/tests/Feature',
+        __DIR__.'/tests/Unit',
     ])
     ->withPreparedSets(
         deadCode: true,
+        codeQuality: true,
         privatization: true,
-        earlyReturn: true,
     )
     ->withPhpSets()
     ->withSkip([
-        ClosureToArrowFunctionRector::class,
+        SafeDeclareStrictTypesRector::class,
     ]);

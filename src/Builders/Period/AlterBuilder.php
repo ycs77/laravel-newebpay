@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Exceptions\NewebPayException;
 use Ycs77\NewebPay\Options\Period\AlterOptions;
 use Ycs77\NewebPay\Resources\Period as PeriodResource;
 use Ycs77\NewebPay\Results\Period\AlterResult;
+use Ycs77\NewebPay\Results\Result;
 
 #[Resource(PeriodResource::class, 'alter')]
 final class AlterBuilder extends Builder
@@ -142,7 +143,7 @@ final class AlterBuilder extends Builder
      */
     public function send(): AlterResult
     {
-        if ($result = $this->record()) {
+        if (($result = $this->record()) instanceof Result) {
             return $result;
         }
 

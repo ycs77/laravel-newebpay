@@ -120,7 +120,7 @@ test('信用卡請款 → 模擬取消請款交易', function () {
     NewebPay::assertSent(CreditCard::class, 'capture', function (CaptureOptions $options) {
         return $options->orderNo === 'Order001'
             && $options->amount === 1050
-            && $options->reverse === true;
+            && $options->reverse;
     });
 
     expect($result)->toBeInstanceOf(CaptureResult::class)

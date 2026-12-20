@@ -9,6 +9,7 @@ use Ycs77\NewebPay\Enums\CreditCardIndexType;
 use Ycs77\NewebPay\Options\CreditCard\RefundOptions;
 use Ycs77\NewebPay\Resources\CreditCard as CreditCardResource;
 use Ycs77\NewebPay\Results\CreditCard\RefundResult;
+use Ycs77\NewebPay\Results\Result;
 
 #[Resource(CreditCardResource::class, 'refund')]
 final class RefundBuilder extends Builder
@@ -92,7 +93,7 @@ final class RefundBuilder extends Builder
      */
     public function send(): RefundResult
     {
-        if ($result = $this->record()) {
+        if (($result = $this->record()) instanceof Result) {
             return $result;
         }
 
