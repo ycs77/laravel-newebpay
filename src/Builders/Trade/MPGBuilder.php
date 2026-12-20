@@ -400,10 +400,6 @@ final class MPGBuilder extends Builder
      *
      * 若未設定此參數，則預設會顯示所有銀行選項。
      *
-     * 每日的 00:00:00-01:00:00 為第一銀行例行維護時間，在此時間區間內，將不會顯示
-     * ［第一銀行］的選項，若商店在此時間區間僅指定第一銀行一家銀行，將會回應
-     * ［MPG01027］的錯誤代碼。
-     *
      * @param  AtmBank|list<AtmBank>  $bank  轉帳銀行
      */
     public function withAtmBank(AtmBank|array $bank): self

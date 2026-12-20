@@ -123,7 +123,25 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
     expect($result->hasPaymentStatus())->toBeTrue();
     expect($paymentStatus->payInfo())->toBe('(822)12345678901234')
         ->and($paymentStatus->expireDate()->format('Y-m-d'))->toBe('2023-01-02')
+        ->and($paymentStatus->sourceBankId())->toBeNull()
+        ->and($paymentStatus->sourceAccountNo())->toBeNull()
         ->and($paymentStatus->orderStatus())->toBe(OrderStatus::UNPAID);
+});
+
+test('QueryResult → 解析智慧 ATM 2.0 指定轉帳來源查詢', function () {
+    $result = makeQueryResult([
+        'PaymentType' => PaymentType::VACC->value,
+        'PayInfo' => '(809)12345678901234',
+        'ExpireDate' => '2023-01-02',
+        'SourceBankId' => '004',
+        'SourceAccountNo' => '012345678901',
+        'OrderStatus' => 0,
+    ]);
+
+    $paymentStatus = $result->paymentStatus();
+
+    expect($paymentStatus->sourceBankId())->toBe('004')
+        ->and($paymentStatus->sourceAccountNo())->toBe('012345678901');
 });
 
 test('QueryResult → 解析超商物流查詢', function () {
@@ -209,6 +227,28 @@ test('QueryResult → 解析台灣 Pay 電子錢包查詢', function () {
         ->and($digitalWallet->paymentMethod()->label())->toBe('台灣 Pay')
         ->and($digitalWallet->authBank())->toBe(AuthBank::ESUN)
         ->and($digitalWallet->authBank()->label())->toBe('玉山銀行');
+});
+
+test('QueryResult → 解析 TWQR 電子錢包查詢', function () {
+    $result = makeWalletQueryResult(PaymentType::TWQR, [
+        'BackBalance' => 120,
+        'AuthBank' => 'EZPAY',
+    ]);
+
+    $digitalWallet = $result->digitalWallet();
+
+    expect($result->paymentType())->toBe(PaymentType::TWQR);
+    expect($result->hasDigitalWallet())->toBeTrue();
+    expect($digitalWallet->respondCode())->toBe('00')
+        ->and($digitalWallet->closeAmt())->toBe(120)
+        ->and($digitalWallet->closeStatus())->toBe(CaptureStatus::NOT_CAPTURED)
+        ->and($digitalWallet->backBalance())->toBe(120)
+        ->and($digitalWallet->backStatus())->toBe(RefundStatus::NOT_REFUNDED)
+        ->and($digitalWallet->respondMsg())->toBe('交易成功')
+        ->and($digitalWallet->paymentMethod())->toBe(PaymentType::TWQR)
+        ->and($digitalWallet->paymentMethod()->label())->toBe('TWQR')
+        ->and($digitalWallet->authBank())->toBe(AuthBank::EZPAY)
+        ->and($digitalWallet->authBank()->label())->toBe('簡單行動支付');
 });
 
 test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
@@ -331,6 +371,15 @@ test('QueryResult → 判斷玉山 Wallet 付款詳細資訊', function () {
 
 test('QueryResult → 判斷台灣 Pay 付款詳細資訊', function () {
     $result = makeQueryResult(['PaymentType' => PaymentType::TAIWANPAY->value]);
+
+    expect($result->hasCredit())->toBeFalse()
+        ->and($result->hasPaymentStatus())->toBeFalse()
+        ->and($result->hasLgs())->toBeFalse()
+        ->and($result->hasDigitalWallet())->toBeTrue();
+});
+
+test('QueryResult → 判斷 TWQR 付款詳細資訊', function () {
+    $result = makeQueryResult(['PaymentType' => PaymentType::TWQR->value]);
 
     expect($result->hasCredit())->toBeFalse()
         ->and($result->hasPaymentStatus())->toBeFalse()

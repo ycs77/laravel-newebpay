@@ -943,9 +943,11 @@ if ($result->hasCredit()) {
 ```php
 if ($result->hasPaymentStatus()) {
     $paymentStatus = $result->paymentStatus();
-    $paymentStatus->payInfo()      // 付款資訊：'(822)12345678901234'
-    $paymentStatus->expireDate()   // 繳費有效期限：'2023-01-02 23:59:59'
-    $paymentStatus->orderStatus()  // 交易狀態：OrderStatus::UNPAID
+    $paymentStatus->payInfo()          // 付款資訊：'(822)12345678901234'
+    $paymentStatus->expireDate()       // 繳費有效期限：'2023-01-02 23:59:59'
+    $paymentStatus->sourceBankId()     // 指定轉帳的銀行代碼（智慧 ATM 2.0）：'004'
+    $paymentStatus->sourceAccountNo()  // 指定轉帳的銀行帳號（智慧 ATM 2.0）：'012345678901'
+    $paymentStatus->orderStatus()      // 交易狀態：OrderStatus::UNPAID
 }
 ```
 

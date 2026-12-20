@@ -35,21 +35,21 @@ class QueryPaymentStatusResult extends Result
      *
      * 填寫之指定消費者轉帳銀行代號，未帶入時回傳一槓。
      */
-    public function sourceBankId(): string
+    public function sourceBankId(): ?string
     {
-        return $this->data['SourceBankId'];
+        return $this->data['SourceBankId'] ?? null;
     }
 
     /**
      * 指定轉帳的銀行帳號
      *
-     * 只有智慧 ATM 2.0 會有的參數
+     * 只有智慧 ATM 2.0 會有的參數。
      *
-     * 填寫之指定消費者轉帳銀行代號，未帶入時回傳一槓。
+     * 填寫之指定消費者轉帳銀行帳號，未帶入時回傳一槓。
      */
-    public function sourceAccountNo(): string
+    public function sourceAccountNo(): ?string
     {
-        return $this->data['SourceAccountNo'];
+        return $this->data['SourceAccountNo'] ?? null;
     }
 
     /**

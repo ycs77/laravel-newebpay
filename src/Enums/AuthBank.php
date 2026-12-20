@@ -43,6 +43,9 @@ enum AuthBank: string
     /** LINE Pay */
     case LINEPAY = 'Linepay';
 
+    /** 簡單行動支付 */
+    case EZPAY = 'EZPAY';
+
     public function label(): string
     {
         return match ($this) {
@@ -59,6 +62,7 @@ enum AuthBank: string
             self::LINE_BANK => '連線商業銀行',
             self::SINOPAC => '永豐銀行',
             self::LINEPAY => 'LINE Pay',
+            self::EZPAY => '簡單行動支付',
         };
     }
 }

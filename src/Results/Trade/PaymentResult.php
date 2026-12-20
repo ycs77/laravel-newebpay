@@ -45,6 +45,9 @@ class PaymentResult extends BaseResult
      * * **AFTEE**: AFTEE 先享後付
      * * **OPPAY**: 大哥付你分期
      * * **BITOPAY**: BitoPay
+     * * **TWQR**: TWQR
+     * * **EZPALIPAY**: 支付寶
+     * * **EZPWECHAT**: 微信支付
      */
     public function paymentType(): PaymentType
     {

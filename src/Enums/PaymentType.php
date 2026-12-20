@@ -40,6 +40,15 @@ enum PaymentType: string
     /** BitoPay */
     case BITOPAY = 'BITOPAY';
 
+    /** TWQR */
+    case TWQR = 'TWQR';
+
+    /** 支付寶 */
+    case EZPALIPAY = 'EZPALIPAY';
+
+    /** 微信支付 */
+    case EZPWECHAT = 'EZPWECHAT';
+
     public function label(): string
     {
         return match ($this) {
@@ -55,6 +64,9 @@ enum PaymentType: string
             self::AFTEE => 'AFTEE 先享後付',
             self::OPPAY => '大哥付你分期',
             self::BITOPAY => 'BitoPay',
+            self::TWQR => 'TWQR',
+            self::EZPALIPAY => '支付寶',
+            self::EZPWECHAT => '微信支付',
         };
     }
 }
