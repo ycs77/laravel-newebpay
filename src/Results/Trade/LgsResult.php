@@ -44,9 +44,6 @@ class LgsResult extends Result
 
     /**
      * 取件交易方式
-     *
-     * * **1**: 取貨付款
-     * * **3**: 取貨不付款
      */
     public function tradeType(): LgsTradeType
     {
@@ -79,8 +76,6 @@ class LgsResult extends Result
 
     /**
      * 物流型態
-     *
-     * B2C、C2C
      */
     public function lgsType(): LgsType
     {

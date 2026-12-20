@@ -61,10 +61,6 @@ final class MPGBuilder extends Builder
     /**
      * 語系
      *
-     * - 繁體中文 (`LangType::ZH_TW`)
-     * - 英文 (`LangType::EN`)
-     * - 日文 (`LangType::JP`)
-     *
      * 預設值為繁體中文。
      */
     public function withLang(LangType $lang): self
@@ -329,15 +325,7 @@ final class MPGBuilder extends Builder
      *
      * @param  bool  $enabled  是否啟用信用卡支付
      * @param  bool  $red  是否啟用紅利
-     * @param  CreditInst|array  $inst  分期設定：
-     *                                  - **CreditInst::NONE**  不啟用 (預設值)
-     *                                  - **CreditInst::ALL**   啟用全部分期
-     *                                  - **CreditInst::P3**    分 3 期
-     *                                  - **CreditInst::P6**    分 6 期
-     *                                  - **CreditInst::P12**   分 12 期
-     *                                  - **CreditInst::P18**   分 18 期
-     *                                  - **CreditInst::P24**   分 24 期
-     *                                  使用陣列開啟多種分期，例如：`[CreditInst::P3, CreditInst::P6]`
+     * @param  CreditInst|list<CreditInst>  $inst  分期設定，使用陣列可開啟多種分期，例如：`[CreditInst::P3, CreditInst::P6]`
      */
     public function withCredit(bool $enabled = true, bool $red = false, CreditInst|array $inst = CreditInst::NONE): self
     {
@@ -350,11 +338,6 @@ final class MPGBuilder extends Builder
 
     /**
      * 信用卡記憶卡號
-     *
-     * - **CreditRememberDemand::EXPIRATION_DATE_AND_CVC** 必填信用卡到期日與背面末三碼 (預設值)
-     * - **CreditRememberDemand::EXPIRATION_DATE**         必填信用卡到期日
-     * - **CreditRememberDemand::CVC**                     必填背面末三碼
-     * - **CreditRememberDemand::OPTIONAL**                信用卡到期日與安全碼皆非必填
      *
      * @param  string  $identifier  付款人綁定資料，用於綁定付款人與信用卡卡號時使用。例：會員編號、Email。格式限英、數字、「.」、「_」、「@」、「-」。
      * @param  CreditRememberDemand|null  $demand  指定付款人信用卡快速結帳必填欄位設定
@@ -391,10 +374,6 @@ final class MPGBuilder extends Builder
      * 轉帳銀行
      *
      * WebATM 與 ATM 轉帳可供付款人選擇轉帳銀行，將顯示於 MPG 頁上。為共用此參數值，無法個別分開指定。
-     *
-     * - **AtmBank::BOT**   台灣銀行
-     * - **AtmBank::HNCB**  華南銀行
-     * - **AtmBank::KGI**   凱基銀行 (僅支援 ATM 轉帳)
      *
      * 使用陣列指定 1 個以上的銀行，例如：`[AtmBank::BOT, AtmBank::HNCB]`。
      *
@@ -617,11 +596,6 @@ final class MPGBuilder extends Builder
 
     /**
      * 物流搭配付款方式
-     *
-     * - **CVSCOM::NOT_PAY**         啟用超商取貨不付款
-     * - **CVSCOM::PAY**             啟用超商取貨付款
-     * - **CVSCOM::NOT_PAY_AND_PAY** 啟用超商取貨不付款 及 超商取貨付款
-     * - **CVSCOM::NONE**            不開啟
      */
     public function withLogisticsPayment(CVSCOM $cvscom): self
     {
@@ -632,10 +606,6 @@ final class MPGBuilder extends Builder
 
     /**
      * 物流型態
-     *
-     * - **LgsType::DEFAULT**  預設
-     * - **LgsType::B2C**      超商大宗寄倉(目前僅支援統㇐超商)
-     * - **LgsType::C2C**      超商店到店(目前僅支援全家)
      *
      * 預設值情況說明：
      * 1. 系統優先啟用［B2C 大宗寄倉］。

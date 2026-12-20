@@ -223,10 +223,6 @@ final class CreateBuilder extends Builder
     /**
      * 語系
      *
-     * - 繁體中文 (`LangType::ZH_TW`)
-     * - 英文 (`LangType::EN`)
-     * - 日文 (`LangType::JP`)
-     *
      * 預設值為繁體中文。
      */
     public function withLang(LangType $lang): self

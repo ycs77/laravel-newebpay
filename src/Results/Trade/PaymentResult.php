@@ -32,22 +32,6 @@ class PaymentResult extends BaseResult
 
     /**
      * 支付方式
-     *
-     * * **CREDIT**: 信用卡付款
-     * * **VACC**: 銀行 ATM 轉帳付款
-     * * **WEBATM**: 網路銀行轉帳付款
-     * * **BARCODE**: 超商條碼繳費
-     * * **CVS**: 超商代碼繳費
-     * * **LINEPAY**: LINE Pay 付款
-     * * **ESUNWALLET**: 玉山 Wallet
-     * * **TAIWANPAY**: 台灣 Pay
-     * * **CVSCOM**: 超商取貨付款
-     * * **AFTEE**: AFTEE 先享後付
-     * * **OPPAY**: 大哥付你分期
-     * * **BITOPAY**: BitoPay
-     * * **TWQR**: TWQR
-     * * **EZPALIPAY**: 支付寶
-     * * **EZPWECHAT**: 微信支付
      */
     public function paymentType(): PaymentType
     {

@@ -46,9 +46,6 @@ class QueryLgsResult extends Result
 
     /**
      * 物流型態
-     *
-     * * **B2C**: 大宗寄倉
-     * * **C2C**: 店到店
      */
     public function lgsType(): LgsType
     {
