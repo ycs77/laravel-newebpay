@@ -2,12 +2,14 @@
 
 namespace Ycs77\NewebPay\Builders\Trade;
 
+use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Http\Response;
 use InvalidArgumentException;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
+use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
@@ -607,6 +609,27 @@ final class MPGBuilder extends Builder
     public function withBarcode(bool $enabled = true): self
     {
         $this->options->barcode = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * AFTEE 先享後付
+     *
+     * 啟用 AFTEE 先享後付時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項。
+     *
+     * @param  bool  $enabled  是否啟用 AFTEE 支付
+     * @param  AfteeInst|list<AfteeInst>  $inst  分期設定（需另外申請），使用陣列可開啟多種分期，例如：`[AfteeInst::P3, AfteeInst::P6]`
+     * @param  int|DateTimeInterface|null  $expireTime  交易有效時間，建議使用 `Carbon::now()->addMinutes(...)`（亦支援整數分鐘數或 `DateTimeInterface`），有效範圍為 1～24 小時
+     */
+    public function withAftee(
+        bool $enabled = true,
+        AfteeInst|array $inst = AfteeInst::NONE,
+        int|DateTimeInterface|null $expireTime = null,
+    ): self {
+        $this->options->aftee = $enabled;
+        $this->options->afteeInstallment = $inst;
+        $this->options->afteeExpireTime = $expireTime;
 
         return $this;
     }

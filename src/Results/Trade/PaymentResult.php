@@ -114,6 +114,17 @@ class PaymentResult extends BaseResult
     }
 
     /**
+     * 是否為 BNPL 先買後付
+     */
+    public function hasBNPL(): bool
+    {
+        return $this->hasPaymentType(
+            PaymentType::AFTEE,
+            PaymentType::OPPAY,
+        );
+    }
+
+    /**
      * 支付完成時間
      *
      * 當使用超商取貨服務時，本欄位的值會以空值回傳
@@ -220,6 +231,14 @@ class PaymentResult extends BaseResult
     public function bitoPay(): BitoPayResult
     {
         return new BitoPayResult($this->result);
+    }
+
+    /**
+     * BNPL 先買後付回傳
+     */
+    public function BNPL(): BNPLResult
+    {
+        return new BNPLResult($this->result);
     }
 
     /**

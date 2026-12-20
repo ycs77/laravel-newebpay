@@ -51,7 +51,7 @@ if ($result->hasAtm()) {
 }
 ```
 
-超商代碼、條碼、物流、ezPay、玉山 Wallet、台灣 Pay 與交易查詢也各有相應的 `has…()` 與細節方法。依實際付款方式讀取，避免假設所有 Result 都有相同欄位。
+超商代碼、條碼、物流、ezPay、玉山 Wallet、台灣 Pay、BNPL 與交易查詢也各有相應的 `has…()` 與細節方法（AFTEE 支付完成使用 `hasBNPL()` 與 `BNPL()`，透過 `inst()` 與 `payAmt()` 取得分期期別與實際付款金額）。依實際付款方式讀取，避免假設所有 Result 都有相同欄位。
 
 ## 定期定額與例外
 

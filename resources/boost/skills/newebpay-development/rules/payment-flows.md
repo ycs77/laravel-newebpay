@@ -58,6 +58,12 @@ Route::post('/pay', function () {
 - 仍需設定 `withAmount()` 與 `withItemDescription()`；品項直接傳原始資料，JSON 與加密由套件處理。
 - LINE Pay 加贈點數活動：提供 `linePayActiveCode`，搭配 `linePayActiveAmount`（定率銷售金額）或 `linePayActiveQuantity`（定額組合數量）。兩者預設為 `0`，設定活動時恰好一個大於 `0`，另一個維持 `0`。
 
+### AFTEE 先享後付
+
+- 呼叫 `withAftee(bool $enabled = true, AfteeInst|array $inst = AfteeInst::NONE, int|DateTimeInterface|null $expireTime = null)` 啟用；啟用時必須透過 `withItem()` 或 `withItems()` 提供訂單細項（套件不預先驗證，由藍新檢查）。
+- `inst` 接受 `AfteeInst` 或其陣列（分期需另外申請）；預設 `AfteeInst::NONE` 為一般支付。
+- `expireTime` 建議使用 `Carbon::now()->addMinutes(...)`（亦支援 `DateTimeInterface` 或整數分鐘數），有效範圍為 1～24 小時；不要使用 `withExpireTime()`。
+
 ## callback 與 notify
 
 - 即時付款完成後可導回 `ReturnURL`；ATM、超商等非即時付款以 `NotifyURL` 通知。

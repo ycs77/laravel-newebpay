@@ -4,6 +4,7 @@ use Carbon\Carbon;
 use Ycs77\NewebPay\Builders\Trade\MPGBuilder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
+use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
@@ -32,7 +33,11 @@ beforeEach(function () {
     $prependAppUrl = mock(PrependAppUrl::class);
     $prependAppUrl->allows('handle')->andReturnArg(0);
 
-    $this->builder = new MPGBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config);
+    $crypto = mock(Crypto::class);
+    $crypto->allows('setHashKey');
+    $crypto->allows('setHashIv');
+
+    $this->builder = new MPGBuilder(mock(Factory::class), $crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config);
 });
 
 test('MPGBuilder → 預設不指定付款方式', function () {
@@ -361,6 +366,17 @@ test('MPGBuilder → 啟用條碼繳費', function () {
     $options = $this->builder->withBarcode()->options();
 
     expect($options->toArray()['TradeInfo'])->toHaveKey('BARCODE', 1);
+});
+
+test('MPGBuilder → 啟用 AFTEE 先享後付與分期設定', function () {
+    $options = $this->builder
+        ->withAftee(inst: [AfteeInst::P3, AfteeInst::P6], expireTime: 120)
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('AFTEE', 2)
+        ->toHaveKey('AFTEE_Inst', '3,6')
+        ->toHaveKey('AFTEE_ExpireTime', '2025-01-01 02:00:00');
 });
 
 test('MPGBuilder → 啟用超商取貨付款', function () {

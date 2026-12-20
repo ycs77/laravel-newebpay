@@ -491,6 +491,29 @@ NewebPay::payment()
     ->submit();
 ```
 
+#### AFTEE 先享後付
+
+啟用 AFTEE 先享後付時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項。分期功能需另外申請，交易有效時間（`expireTime`），有效範圍為 1～24 小時：
+
+```php
+use Carbon\Carbon;
+use Ycs77\NewebPay\Enums\AfteeInst;
+
+NewebPay::payment()
+    ...
+    ->withAftee() // AFTEE 先享後付
+    ->submit();
+
+// AFTEE 先享後付 + 分期付款，並指定交易有效時間
+NewebPay::payment()
+    ...
+    ->withAftee(
+        inst: [AfteeInst::P3, AfteeInst::P6],
+        expireTime: Carbon::now()->addMinutes(120),
+    )
+    ->submit();
+```
+
 #### 物流設定
 
 設定超商物流相關選項：
@@ -806,6 +829,16 @@ if ($result->hasBitoPay()) {
     $bitoPay->cryptoCurrency()->label()  // 加密貨幣名稱
     $bitoPay->cryptoAmount()             // 加密貨幣數量（字串）
     $bitoPay->cryptoRate()               // 加密貨幣匯率（字串）
+}
+```
+
+取得 BNPL 先買後付（AFTEE）回傳的詳細資訊：
+
+```php
+if ($result->hasBNPL()) {
+    $bnpl = $result->BNPL();
+    $bnpl->inst()    // 分期期別：3（一次付清為 0）
+    $bnpl->payAmt()  // 實際付款金額：3000
 }
 ```
 

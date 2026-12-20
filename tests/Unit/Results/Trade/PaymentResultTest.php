@@ -276,3 +276,19 @@ test('PaymentResult → 解析 BitoPay 付款', function () {
     expect($bitoPay->cryptoAmount())->toBe('3.75');
     expect($bitoPay->cryptoRate())->toBe('32.0');
 });
+
+test('PaymentResult → 解析 AFTEE 先享後付付款', function () {
+    $result = makePaymentResult('付款成功', [
+        'EscrowBank' => '-',
+        'PaymentType' => 'AFTEE',
+        'Inst' => 3,
+        'PayAmt' => 3000,
+    ]);
+
+    $bnpl = $result->BNPL();
+
+    expect($result->paymentType())->toBe(PaymentType::AFTEE)
+        ->and($result->hasBNPL())->toBeTrue()
+        ->and($bnpl->inst())->toBe(3)
+        ->and($bnpl->payAmt())->toBe(3000);
+});

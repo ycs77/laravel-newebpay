@@ -4,6 +4,7 @@ namespace Ycs77\NewebPay\Options\Trade;
 
 use Carbon\Carbon;
 use DateTimeInterface;
+use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
 use Ycs77\NewebPay\Enums\CreditInst;
@@ -121,6 +122,13 @@ final class MPGOptions extends Options
     public bool $cvsCode = false;
 
     public bool $barcode = false;
+
+    public bool $aftee = false;
+
+    /** @var AfteeInst|list<AfteeInst> */
+    public AfteeInst|array $afteeInstallment = AfteeInst::NONE;
+
+    public int|DateTimeInterface|null $afteeExpireTime = null;
 
     public ?string $creditRememberIdentifier = null;
 
@@ -270,6 +278,27 @@ final class MPGOptions extends Options
         }
         if ($this->barcode) {
             $tradeData['BARCODE'] = 1;
+        }
+
+        // BNPL 先買後付
+        if ($this->aftee) {
+            if (($this->afteeInstallment instanceof AfteeInst &&
+                $this->afteeInstallment !== AfteeInst::NONE) ||
+                (is_array($this->afteeInstallment) && $this->afteeInstallment !== [])
+            ) {
+                $tradeData['AFTEE'] = 2;
+                $tradeData['AFTEE_Inst'] = collect($this->afteeInstallment)
+                    ->map(fn (AfteeInst $inst) => $inst->value)
+                    ->join(',');
+            } else {
+                $tradeData['AFTEE'] = 1;
+            }
+
+            if ($this->afteeExpireTime !== null) {
+                $tradeData['AFTEE_ExpireTime'] = $this->afteeExpireTime instanceof DateTimeInterface
+                    ? $this->afteeExpireTime->format('Y-m-d H:i:s')
+                    : Carbon::now()->addMinutes($this->afteeExpireTime)->format('Y-m-d H:i:s');
+            }
         }
 
         // 訂單細項
