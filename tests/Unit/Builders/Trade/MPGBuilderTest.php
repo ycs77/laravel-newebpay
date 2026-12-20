@@ -149,6 +149,12 @@ test('MPGBuilder → 信用卡紅利與分期同時設定', function () {
         ->toHaveKey('InstFlag', '3,6');
 });
 
+test('MPGBuilder → 啟用 3D 安全驗證', function () {
+    $options = $this->builder->with3DSecure()->options();
+
+    expect($options->toArray()['TradeInfo'])->toHaveKey('P3D', 1);
+});
+
 test('MPGBuilder → 信用卡記憶卡號', function () {
     $options = $this->builder
         ->withCredit()

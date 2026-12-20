@@ -21,6 +21,8 @@ final class MPGOptions extends Options
 
     public string $version = '2.3';
 
+    public bool $threeDSecure = false;
+
     public ?LangType $lang = null;
 
     public string $orderNo = '';
@@ -135,6 +137,7 @@ final class MPGOptions extends Options
             'RespondType' => 'JSON',
             'TimeStamp' => Carbon::now()->timestamp,
             'Version' => $this->version,
+            'P3D' => $this->threeDSecure ? 1 : null,
             'LangType' => $this->lang?->value,
             'MerchantOrderNo' => $this->orderNo,
             'Amt' => $this->amount,

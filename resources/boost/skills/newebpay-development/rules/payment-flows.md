@@ -22,6 +22,12 @@ Route::post('/pay', function () {
 
 付款方式預設全數關閉，必須以 `withCredit()`、`withAtmTransfer()`、`withWebAtm()`、`withLinePay()`、`withCvsCode()` 或其他對應 `with…()` 方法明確開啟。信用卡分期、銀行與物流選項使用套件提供的 Enum。
 
+### 3D 安全驗證
+
+- 呼叫 `with3DSecure(bool $enabled = true)` 可要求該筆交易使用 3D 安全驗證（商店已開通 Passkey 時優先使用 Passkey，不適用時改用一般 3D 驗證）。
+- 未呼叫或傳入 `false` 時，依藍新商店後台設定決定（並非強制關閉 3D 驗證）；呼叫時不會自動啟用 `withCredit()`。
+- 啟用時請一併設定 `withReturnUrl()` 與 `withNotifyUrl()`，或於藍新後台設定 API 應用 URL。
+
 ### 電子支付 QR Code
 
 - LINE Pay、玉山 Wallet、台灣 Pay 預設依裝置選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。

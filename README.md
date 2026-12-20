@@ -215,6 +215,24 @@ NewebPay::payment()
 | `CreditInst::P18` | 分 18 期 |
 | `CreditInst::P24` | 分 24 期 |
 
+#### 3D 安全驗證
+
+要求該筆交易使用 3D 安全驗證。若商店已開通 Passkey 則優先使用 Passkey，不適用時改用一般 3D 驗證：
+
+```php
+NewebPay::payment()
+    ...
+    ->withCredit()
+    // 啟用 3D 安全驗證
+    ->with3DSecure()
+    // 需要同時設定 ReturnURL 與 NotifyURL
+    ->withReturnUrl('/pay/callback')
+    ->withNotifyUrl('/pay/notify')
+    ->submit();
+```
+
+未呼叫的時侯，會依藍新商店後台設定決定。啟用時請一併設定 `ReturnURL` 與 `NotifyURL`（或於藍新後台設定）。
+
 #### 信用卡記憶卡號
 
 啟用信用卡記憶卡號功能，傳入付款人綁定資料（例如：會員編號、Email），用於綁定付款人與信用卡卡號時使用，格式限英、數字、「.」、「_」、「@」、「-」：
@@ -1572,8 +1590,8 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.1.9 (2025/7/22)
-- 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/8/17)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.2.1 (2026/03/16)
+- 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/08/17)
 
 ## 相關專案
 

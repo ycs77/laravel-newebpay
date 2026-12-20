@@ -337,6 +337,23 @@ final class MPGBuilder extends Builder
     }
 
     /**
+     * 3D 安全驗證
+     *
+     * 若商店已開通 Passkey，將優先使用 Passkey 驗證，
+     * 不適用時則改用一般 3D 驗證。
+     *
+     * 請一併設定 ReturnURL 及 NotifyURL。
+     *
+     * @param  bool  $enabled  是否要求使用 3D 驗證，設為 false 時依商店設定判斷
+     */
+    public function with3DSecure(bool $enabled = true): self
+    {
+        $this->options->threeDSecure = $enabled;
+
+        return $this;
+    }
+
+    /**
      * 信用卡記憶卡號
      *
      * @param  string  $identifier  付款人綁定資料，用於綁定付款人與信用卡卡號時使用。例：會員編號、Email。格式限英、數字、「.」、「_」、「@」、「-」。
