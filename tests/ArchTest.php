@@ -16,25 +16,21 @@ if (function_exists('arch')) {
         'Ycs77\NewebPay\Builders\Concerns',
     ];
 
-    $buildersWithoutResource = [
-        ...$buildersIgnored,
-        'Ycs77\NewebPay\Builders\Trade\MPGBuilder',
-        'Ycs77\NewebPay\Builders\Period\CreateBuilder',
-    ];
-
-    $buildersNotFinal = [
-        ...$buildersIgnored,
-        'Ycs77\NewebPay\Builders\Trade\QueryBuilder',
-    ];
-
     // 注意：`ignoring()` 方法目前只會對上一行定義的期望有效
     // 因此需要對每個期望都呼叫一次 `ignoring()` 方法
     arch('builders')
         ->expect('Ycs77\NewebPay\Builders')
         ->toBeFinal()
-        ->ignoring($buildersNotFinal)
+        ->ignoring([
+            ...$buildersIgnored,
+            'Ycs77\NewebPay\Builders\Trade\QueryBuilder',
+        ])
         ->toHaveAttribute('Ycs77\NewebPay\Attributes\Resource')
-        ->ignoring($buildersWithoutResource);
+        ->ignoring([
+            ...$buildersIgnored,
+            'Ycs77\NewebPay\Builders\Trade\MPGBuilder',
+            'Ycs77\NewebPay\Builders\Period\CreateBuilder',
+        ]);
 
     arch('contracts')
         ->expect('Ycs77\NewebPay\Contracts')
