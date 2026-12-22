@@ -12,6 +12,7 @@ use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
+use Ycs77\NewebPay\Enums\BNPLCaptureMode;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
@@ -19,6 +20,7 @@ use Ycs77\NewebPay\Enums\ItemType;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
+use Ycs77\NewebPay\Enums\OppayFeePayer;
 use Ycs77\NewebPay\Enums\WalletDisplayMode;
 use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Options\Trade\MPGOptions;
@@ -630,6 +632,35 @@ final class MPGBuilder extends Builder
         $this->options->aftee = $enabled;
         $this->options->afteeInstallment = $inst;
         $this->options->afteeExpireTime = $expireTime;
+
+        return $this;
+    }
+
+    /**
+     * 大哥付你分期（OPPAY）
+     *
+     * 啟用大哥付你分期時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項。
+     *
+     * @param  bool  $enabled  是否啟用大哥付你分期支付
+     * @param  OppayFeePayer  $feePayer  手續費負擔方，預設為消費者負擔（`OppayFeePayer::CONSUMER`）
+     */
+    public function withOppay(
+        bool $enabled = true,
+        OppayFeePayer $feePayer = OppayFeePayer::CONSUMER,
+    ): self {
+        $this->options->oppay = $enabled ? $feePayer : null;
+
+        return $this;
+    }
+
+    /**
+     * BNPL 請款方式
+     *
+     * 適用於 AFTEE 先享後付與大哥付你分期，API 設定優先於商店後台設定。
+     */
+    public function withBNPLCapture(BNPLCaptureMode $mode): self
+    {
+        $this->options->bnplCapture = $mode;
 
         return $this;
     }

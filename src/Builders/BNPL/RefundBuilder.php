@@ -42,6 +42,16 @@ final class RefundBuilder extends Builder
     }
 
     /**
+     * 指定付款方式為大哥付你分期（OPPAY）
+     */
+    public function withOppay(): self
+    {
+        $this->options->paymentType = PaymentType::OPPAY;
+
+        return $this;
+    }
+
+    /**
      * 商店訂單編號
      */
     public function withOrder(string $orderNo): self

@@ -7,12 +7,14 @@ use DateTimeInterface;
 use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
+use Ycs77\NewebPay\Enums\BNPLCaptureMode;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CreditRememberDemand;
 use Ycs77\NewebPay\Enums\CVSCOM;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
+use Ycs77\NewebPay\Enums\OppayFeePayer;
 use Ycs77\NewebPay\Enums\WalletDisplayMode;
 use Ycs77\NewebPay\Options\Options;
 
@@ -130,6 +132,10 @@ final class MPGOptions extends Options
 
     public int|DateTimeInterface|null $afteeExpireTime = null;
 
+    public ?OppayFeePayer $oppay = null;
+
+    public ?BNPLCaptureMode $bnplCapture = null;
+
     public ?string $creditRememberIdentifier = null;
 
     public ?CreditRememberDemand $creditRememberDemand = null;
@@ -164,6 +170,8 @@ final class MPGOptions extends Options
             'TokenTerm' => $this->creditRememberIdentifier,
             'TokenTermDemand' => $this->creditRememberDemand?->value,
             'WalletDisplayMode' => $this->walletDisplayMode?->value,
+            'OPPAY' => $this->oppay?->value,
+            'BNPL_Capture' => $this->bnplCapture?->value,
             'CVSCOM' => $this->cvscom?->value,
             'LgsType' => $this->lgsType?->value,
         ];

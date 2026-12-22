@@ -518,6 +518,43 @@ NewebPay::payment()
     ->submit();
 ```
 
+#### 大哥付你分期（OPPAY）
+
+啟用大哥付你分期時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項，並可透過 `OppayFeePayer` 指定手續費負擔方（預設為消費者負擔）：
+
+```php
+use Ycs77\NewebPay\Enums\OppayFeePayer;
+
+NewebPay::payment()
+    ...
+    ->withOppay() // 消費者負擔手續費（預設）
+    ->submit();
+
+NewebPay::payment()
+    ...
+    ->withOppay(feePayer: OppayFeePayer::MERCHANT) // 商店負擔手續費
+    ->submit();
+```
+
+#### BNPL 請款方式
+
+適用於 AFTEE 先享後付與大哥付你分期，未呼叫時依商店後台設定執行：
+
+```php
+use Ycs77\NewebPay\Enums\BNPLCaptureMode;
+
+NewebPay::payment()
+    ...
+    ->withAftee()
+    // 依商店後台設定
+    ->withBNPLCapture(BNPLCaptureMode::DEFAULT)
+    // 自動請款
+    ->withBNPLCapture(BNPLCaptureMode::AUTO)
+    // 手動請款
+    ->withBNPLCapture(BNPLCaptureMode::MANUAL)
+    ->submit();
+```
+
 #### 物流設定
 
 設定超商物流相關選項：
@@ -836,7 +873,7 @@ if ($result->hasBitoPay()) {
 }
 ```
 
-取得 BNPL 先買後付（AFTEE）回傳的詳細資訊：
+取得 BNPL 先買後付（AFTEE、OPPAY）回傳的詳細資訊：
 
 ```php
 if ($result->hasBNPL()) {
@@ -1172,18 +1209,18 @@ $result->bankMessage();  // 銀行回傳訊息
 
 ## BNPL 先買後付請退款
 
-目前支援 AFTEE 先享後付請款與取消交易／退款：
+目前支援 AFTEE 先享後付與大哥付你分期（OPPAY）請款與取消交易／退款：
 
 ### BNPL 請款
 
-限交易成立後 89 天內整筆請款：
+限整筆請款（AFTEE 為交易成立後 89 天內、大哥付你分期為交易成立後 365 天內）：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;
 
 $result = NewebPay::bnpl()
     ->capture()
-    ->withAftee()           // 指定付款方式為 AFTEE 先享後付
+    ->withAftee()           // 指定付款方式（AFTEE 使用 withAftee()、大哥付你分期使用 withOppay()）
     ->withOrder('Order001') // 該筆交易的訂單編號
     ->withAmount(1050)      // 請款金額
     ->send();
@@ -1204,7 +1241,7 @@ use Ycs77\NewebPay\Facades\NewebPay;
 
 $result = NewebPay::bnpl()
     ->refund()
-    ->withAftee()                // 指定付款方式為 AFTEE 先享後付
+    ->withAftee()                // 指定付款方式（AFTEE 使用 withAftee()、大哥付你分期使用 withOppay()）
     ->withOrder('Order001')      // 該筆交易的訂單編號
     ->withAmount(1050)           // 取消交易／退款金額
     ->withReason('消費者申請退款') // 取消交易／退款原因
@@ -1676,7 +1713,7 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.2.2 (2026/04/21)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.2.5 (2026/09/01)
 - 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/08/17)
 
 ## 相關專案

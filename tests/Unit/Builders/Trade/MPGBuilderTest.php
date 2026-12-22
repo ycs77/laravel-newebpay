@@ -7,12 +7,14 @@ use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
+use Ycs77\NewebPay\Enums\BNPLCaptureMode;
 use Ycs77\NewebPay\Enums\CreditInst;
 use Ycs77\NewebPay\Enums\CVSCOM;
 use Ycs77\NewebPay\Enums\ItemType;
 use Ycs77\NewebPay\Enums\LangType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\NTCBLocate;
+use Ycs77\NewebPay\Enums\OppayFeePayer;
 use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Url\PrependAppUrl;
 use Ycs77\NewebPay\Url\WithSessionIdKey;
@@ -377,6 +379,25 @@ test('MPGBuilder → 啟用 AFTEE 先享後付與分期設定', function () {
         ->toHaveKey('AFTEE', 2)
         ->toHaveKey('AFTEE_Inst', '3,6')
         ->toHaveKey('AFTEE_ExpireTime', '2025-01-01 02:00:00');
+});
+
+test('MPGBuilder → 啟用與停用大哥付你分期', function () {
+    $consumerOptions = $this->builder->withOppay()->options();
+    expect($consumerOptions->toArray()['TradeInfo'])->toHaveKey('OPPAY', 1);
+
+    $merchantOptions = $this->builder->withOppay(feePayer: OppayFeePayer::MERCHANT)->options();
+    expect($merchantOptions->toArray()['TradeInfo'])->toHaveKey('OPPAY', 2);
+
+    $disabledOptions = $this->builder->withOppay(false)->options();
+    expect($disabledOptions->toArray()['TradeInfo'])->not->toHaveKey('OPPAY');
+});
+
+test('MPGBuilder → 設定 BNPL 請款方式', function () {
+    $defaultOptions = $this->builder->withBNPLCapture(BNPLCaptureMode::DEFAULT)->options();
+    expect($defaultOptions->toArray()['TradeInfo'])->toHaveKey('BNPL_Capture', 0);
+
+    $manualOptions = $this->builder->withBNPLCapture(BNPLCaptureMode::MANUAL)->options();
+    expect($manualOptions->toArray()['TradeInfo'])->toHaveKey('BNPL_Capture', 2);
 });
 
 test('MPGBuilder → 啟用超商取貨付款', function () {

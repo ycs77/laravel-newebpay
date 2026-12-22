@@ -64,6 +64,12 @@ Route::post('/pay', function () {
 - `inst` 接受 `AfteeInst` 或其陣列（分期需另外申請）；預設 `AfteeInst::NONE` 為一般支付。
 - `expireTime` 建議使用 `Carbon::now()->addMinutes(...)`（亦支援 `DateTimeInterface` 或整數分鐘數），有效範圍為 1～24 小時；不要使用 `withExpireTime()`。
 
+### 大哥付你分期（OPPAY）與 BNPL 請款方式
+
+- 呼叫 `withOppay(bool $enabled = true, OppayFeePayer $feePayer = OppayFeePayer::CONSUMER)` 啟用；啟用時必須透過 `withItem()` 或 `withItems()` 提供訂單細項（套件不預先驗證，由藍新檢查）。
+- `feePayer` 預設為 `OppayFeePayer::CONSUMER`（消費者負擔手續費），亦可設為 `OppayFeePayer::MERCHANT`（商店負擔手續費）；傳入 `false` 時不送出 `OPPAY`。
+- 呼叫 `withBNPLCapture(BNPLCaptureMode $mode)` 指定 BNPL 共用請款方式（`DEFAULT` 依商店後台設定、`AUTO` 自動請款、`MANUAL` 手動請款），同時適用於 AFTEE 與 OPPAY。
+
 ## callback 與 notify
 
 - 即時付款完成後可導回 `ReturnURL`；ATM、超商等非即時付款以 `NotifyURL` 通知。
@@ -122,8 +128,8 @@ Route::post('/pay/notify', function (Request $request) {
 | 信用卡退款 | `NewebPay::creditCard()->refund()->…->send()` |
 | 取消退款 | `NewebPay::creditCard()->refund()->reverse()->…->send()` |
 | 電子錢包退款（TWQR） | `NewebPay::eWallet()->refund()->withTwqr()->…->send()` |
-| BNPL 請款（AFTEE） | `NewebPay::bnpl()->capture()->withAftee()->…->send()` |
-| BNPL 取消交易／退款（AFTEE） | `NewebPay::bnpl()->refund()->withAftee()->…->send()` |
+| BNPL 請款（AFTEE、OPPAY） | `NewebPay::bnpl()->capture()->withAftee()->…->send()` 或 `withOppay()` |
+| BNPL 取消交易／退款（AFTEE、OPPAY） | `NewebPay::bnpl()->refund()->withAftee()->…->send()` 或 `withOppay()` |
 
 ```php
 $result = NewebPay::query()
@@ -160,4 +166,4 @@ $bnplRefund = NewebPay::bnpl()
     ->send();
 ```
 
-信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。電子錢包退款目前僅支援 TWQR（須呼叫 `withTwqr()`），僅接受商店訂單編號，支援多次部分退款且一經發動無法取消。BNPL 請款與取消交易／退款目前支援 AFTEE（須呼叫 `withAftee()`），僅接受商店訂單編號；取消與退款共用 `refund()`（須提供 `withReason()`），並透過 `refundType()`（`BNPLRefundType::CANCEL` 或 `BNPLRefundType::REFUND`）區分實際結果。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。
+信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。電子錢包退款目前僅支援 TWQR（須呼叫 `withTwqr()`），僅接受商店訂單編號，支援多次部分退款且一經發動無法取消。BNPL 請款與取消交易／退款支援 AFTEE（`withAftee()`）與大哥付你分期（`withOppay()`），僅接受商店訂單編號；取消與退款共用 `refund()`（須提供 `withReason()`），並透過 `refundType()`（`BNPLRefundType::CANCEL` 或 `BNPLRefundType::REFUND`）區分實際結果。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。

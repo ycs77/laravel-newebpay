@@ -17,7 +17,7 @@ description: Laravel 藍新金流／NewebPay 整合：付款、回傳與 Notify�
 | 查詢交易 | `NewebPay::query()->…->get()` |
 | 信用卡取消授權、請款、退款 | `NewebPay::creditCard()` 後接 `reverse()`、`capture()` 或 `refund()`，再 `…->send()` |
 | 電子錢包退款（TWQR） | `NewebPay::eWallet()->refund()->withTwqr()->…->send()` |
-| BNPL 請款／取消退款（AFTEE） | `NewebPay::bnpl()` 後接 `capture()` 或 `refund()`，並呼叫 `withAftee()->…->send()` |
+| BNPL 請款／取消退款（AFTEE、OPPAY） | `NewebPay::bnpl()` 後接 `capture()` 或 `refund()`，並呼叫 `withAftee()` 或 `withOppay()` 再 `…->send()` |
 | 建立定期定額 | `NewebPay::period()->create()->…->submit()` |
 | 接收定期定額結果 | `periodResult($request)`、`periodNotify($request)` |
 
