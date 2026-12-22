@@ -68,11 +68,13 @@
 如果你使用 AI 開發工具，可以直接貼上以下提示詞讓 AI 協助完成安裝與專案整合引導：
 
 ```text
-請幫我整合藍新金流套件 `ycs77/laravel-newebpay`，請依以下步驟進行：
+請幫我在這個 Laravel 專案設定藍新金流套件 `ycs77/laravel-newebpay`（需要 PHP 8.1+ 與 Laravel 9+），先不要修改既有程式碼：
 
-1. 先確認這個專案有沒有安裝過 Laravel Boost；如果還沒安裝，請參考官方文件 https://laravel.com/docs/boost 引導我先完成安裝。
-2. 確認已安裝 Laravel Boost 後，使用 Composer 安裝 `ycs77/laravel-newebpay`，並透過 Laravel Boost 安裝此套件提供的 `newebpay-development` skill。
-3. 安裝完成後，先簡短介紹一下這個套件支援哪些金流功能，再詢問我想先從哪個功能開始實作。
+1. 使用 Composer 安裝 `ycs77/laravel-newebpay`；若遇到相依衝突請先停下來詢問我，不要自行修改既有設定。
+2. 檢查專案是否已安裝 Laravel Boost（參考 https://laravel.com/docs/boost）：
+   - 尚未安裝：先引導我安裝 Laravel Boost 並啟用 Skills；若我暫時不安裝，改直接讀取 `vendor/ycs77/laravel-newebpay/resources/boost/skills/newebpay-development/SKILL.md`。
+   - 已經安裝：執行 `php artisan boost:update` 安裝 `newebpay-development` skill（若需互動式選擇，請提醒我在終端機執行）。
+3. 讀取 `newebpay-development` skill，簡短介紹此套件支援的金流功能，再詢問我想先從哪個功能開始實作。
 ```
 
 ## 安裝
