@@ -105,6 +105,20 @@ class Crypto
         return strtoupper(hash('sha256', $value));
     }
 
+    /**
+     * 驗證雜湊資料
+     *
+     * @throws DecryptException
+     */
+    public function verifyHashData(string $encryptedData, string $hashData): void
+    {
+        $expectedHash = $this->hashBySHA($encryptedData);
+
+        if (! hash_equals($expectedHash, $hashData)) {
+            throw new DecryptException('雜湊驗證錯誤');
+        }
+    }
+
     protected function addPadding(string $string, int $blocksize = 32): string
     {
         $len = strlen($string);

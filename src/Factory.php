@@ -11,6 +11,7 @@ use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Options\Options;
+use Ycs77\NewebPay\Resources\BNPL;
 use Ycs77\NewebPay\Resources\CreditCard;
 use Ycs77\NewebPay\Resources\Customer;
 use Ycs77\NewebPay\Resources\EWallet;
@@ -130,6 +131,16 @@ class Factory
     public function eWallet(): EWallet
     {
         return new EWallet(
+            $this, $this->crypto, $this->httpTransporter
+        );
+    }
+
+    /**
+     * BNPL 先買後付相關功能
+     */
+    public function bnpl(): BNPL
+    {
+        return new BNPL(
             $this, $this->crypto, $this->httpTransporter
         );
     }

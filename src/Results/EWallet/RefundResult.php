@@ -10,6 +10,7 @@ class RefundResult extends BaseResult
 {
     use Concerns\HasOrderNo;
     use Concerns\HasTradeNo;
+    use Concerns\HasUid;
 
     public const SUCCESS_STATUS = '1000';
 
@@ -24,7 +25,7 @@ class RefundResult extends BaseResult
     /**
      * 退款金額
      */
-    public function refundAmount(): int
+    public function amount(): int
     {
         return (int) $this->result['RefundAmount'];
     }

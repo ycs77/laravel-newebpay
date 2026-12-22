@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Ycs77\NewebPay\Resources\PaymentQuery query()
  * @method static \Ycs77\NewebPay\Resources\CreditCard creditCard()
  * @method static \Ycs77\NewebPay\Resources\EWallet eWallet()
+ * @method static \Ycs77\NewebPay\Resources\BNPL bnpl()
  * @method static \Ycs77\NewebPay\Resources\Period period()
  * @method static \Ycs77\NewebPay\Results\Period\CreateResult periodResult(\Illuminate\Http\Request $request)
  * @method static \Ycs77\NewebPay\Results\Period\NotifyResult periodNotify(\Illuminate\Http\Request $request)

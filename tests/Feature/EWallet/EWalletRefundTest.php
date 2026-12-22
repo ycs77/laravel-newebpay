@@ -88,9 +88,10 @@ test('電子錢包退款 → TWQR 成功退款', function () {
         ->and($result->isSuccess())->toBeTrue()
         ->and($result->status())->toBe('1000')
         ->and($result->message())->toBe('退款申請完成')
+        ->and($result->uid())->toBe('TestMerchantID1234')
         ->and($result->tradeNo())->toBe('21053116112052752')
         ->and($result->orderNo())->toBe('Order001')
-        ->and($result->refundAmount())->toBe(100)
+        ->and($result->amount())->toBe(100)
         ->and($result->refundDate())->toEqual(Carbon::create(2025, 1, 1, 12, 34, 56))
         ->and($result->bankCode())->toBe('')
         ->and($result->bankMessage())->toBe('');
@@ -128,8 +129,8 @@ test('電子錢包退款 → TWQR 部分退款及多次退款', function () {
         ->withAmount(60)
         ->send();
 
-    expect($firstResult->refundAmount())->toBe(40)
-        ->and($secondResult->refundAmount())->toBe(60);
+    expect($firstResult->amount())->toBe(40)
+        ->and($secondResult->amount())->toBe(60);
 });
 
 test('電子錢包退款 → 退款失敗時拋出 NewebPayException', function () {
@@ -194,7 +195,8 @@ test('電子錢包退款 → 模擬退款交易', function () {
 
     expect($result)->toBeInstanceOf(RefundResult::class)
         ->and($result->isSuccess())->toBeTrue()
+        ->and($result->uid())->toBe('TestMerchantID1234')
         ->and($result->orderNo())->toBe('Order001')
         ->and($result->tradeNo())->toBe('21053116112052752')
-        ->and($result->refundAmount())->toBe(100);
+        ->and($result->amount())->toBe(100);
 });

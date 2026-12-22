@@ -112,7 +112,7 @@ Route::post('/pay/notify', function (Request $request) {
 
 ## 其他付款操作
 
-查詢、信用卡操作與電子錢包退款會直接取得 Result：
+查詢、信用卡操作、電子錢包退款與 BNPL 請退款會直接取得 Result：
 
 | 操作 | 使用方式 |
 | --- | --- |
@@ -122,6 +122,8 @@ Route::post('/pay/notify', function (Request $request) {
 | 信用卡退款 | `NewebPay::creditCard()->refund()->…->send()` |
 | 取消退款 | `NewebPay::creditCard()->refund()->reverse()->…->send()` |
 | 電子錢包退款（TWQR） | `NewebPay::eWallet()->refund()->withTwqr()->…->send()` |
+| BNPL 請款（AFTEE） | `NewebPay::bnpl()->capture()->withAftee()->…->send()` |
+| BNPL 取消交易／退款（AFTEE） | `NewebPay::bnpl()->refund()->withAftee()->…->send()` |
 
 ```php
 $result = NewebPay::query()
@@ -141,6 +143,21 @@ $eWalletRefund = NewebPay::eWallet()
     ->withOrder('Order001')
     ->withAmount(100)
     ->send();
+
+$bnplCapture = NewebPay::bnpl()
+    ->capture()
+    ->withAftee()
+    ->withOrder('Order001')
+    ->withAmount(1050)
+    ->send();
+
+$bnplRefund = NewebPay::bnpl()
+    ->refund()
+    ->withAftee()
+    ->withOrder('Order001')
+    ->withAmount(1050)
+    ->withReason('消費者申請退款')
+    ->send();
 ```
 
-信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。電子錢包退款目前僅支援 TWQR（須呼叫 `withTwqr()`），僅接受商店訂單編號，支援多次部分退款且一經發動無法取消。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。
+信用卡操作可用商店訂單編號或藍新交易序號查找交易，但兩者只能擇一。電子錢包退款目前僅支援 TWQR（須呼叫 `withTwqr()`），僅接受商店訂單編號，支援多次部分退款且一經發動無法取消。BNPL 請款與取消交易／退款目前支援 AFTEE（須呼叫 `withAftee()`），僅接受商店訂單編號；取消與退款共用 `refund()`（須提供 `withReason()`），並透過 `refundType()`（`BNPLRefundType::CANCEL` 或 `BNPLRefundType::REFUND`）區分實際結果。定期定額建立同樣回傳付款表單；設定週期與期數後再 `submit()`。

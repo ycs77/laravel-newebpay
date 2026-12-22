@@ -16,6 +16,7 @@
 * 🚫 信用卡取消授權 API
 * 💸 信用卡請退款 API
 * 👛 電子錢包退款 API
+* 🧾 BNPL 先買後付請退款 API
 * 🔁 信用卡定期定額委託 API
 
 ## 目錄
@@ -36,6 +37,9 @@
   - [信用卡請款](#信用卡請款)
   - [信用卡退款](#信用卡退款)
 - [電子錢包退款](#電子錢包退款)
+- [BNPL 先買後付請退款](#bnpl-先買後付請退款)
+  - [BNPL 請款](#bnpl-請款)
+  - [BNPL 取消交易／退款](#bnpl-取消交易退款)
 - [信用卡定期定額委託](#信用卡定期定額委託)
   - [建立委託](#建立委託)
   - [授權週期](#授權週期)
@@ -1157,12 +1161,61 @@ $result = NewebPay::eWallet()
     ->withAmount(100)       // 退款金額
     ->send();
 
+$result->uid();          // 藍新金流商店代號：'TestMerchantID1234'
 $result->tradeNo();      // 藍新金流交易序號：'21053116112052752'
 $result->orderNo();      // 商店訂單編號：'Order001'
-$result->refundAmount(); // 退款金額：100
+$result->amount();       // 退款金額：100
 $result->refundDate();   // 退款日期
 $result->bankCode();     // 銀行回傳代碼
 $result->bankMessage();  // 銀行回傳訊息
+```
+
+## BNPL 先買後付請退款
+
+目前支援 AFTEE 先享後付請款與取消交易／退款：
+
+### BNPL 請款
+
+限交易成立後 89 天內整筆請款：
+
+```php
+use Ycs77\NewebPay\Facades\NewebPay;
+
+$result = NewebPay::bnpl()
+    ->capture()
+    ->withAftee()           // 指定付款方式為 AFTEE 先享後付
+    ->withOrder('Order001') // 該筆交易的訂單編號
+    ->withAmount(1050)      // 請款金額
+    ->send();
+
+$result->uid();       // 藍新金流商店代號：'TestMerchantID1234'
+$result->orderNo();   // 商店訂單編號：'Order001'
+$result->tradeNo();   // 藍新金流交易序號：'26033109045614806'
+$result->amount();    // 請款金額：1050
+$result->closeDate(); // 請款日期
+```
+
+### BNPL 取消交易／退款
+
+交易成立後一年內皆可發動，支援整筆取消、整筆退款、部分退款及多次部分退款，由藍新依交易狀態決定為取消或退款：
+
+```php
+use Ycs77\NewebPay\Facades\NewebPay;
+
+$result = NewebPay::bnpl()
+    ->refund()
+    ->withAftee()                // 指定付款方式為 AFTEE 先享後付
+    ->withOrder('Order001')      // 該筆交易的訂單編號
+    ->withAmount(1050)           // 取消交易／退款金額
+    ->withReason('消費者申請退款') // 取消交易／退款原因
+    ->send();
+
+$result->uid();        // 藍新金流商店代號：'TestMerchantID1234'
+$result->orderNo();    // 商店訂單編號：'Order001'
+$result->tradeNo();    // 藍新金流交易序號：'26031917135714673'
+$result->amount();     // 取消交易／退款金額：1050
+$result->refundDate(); // 取消交易／退款日期
+$result->refundType(); // 取消交易／退款類型（BNPLRefundType）
 ```
 
 ## 信用卡定期定額委託
@@ -1623,7 +1676,7 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.2.1 (2026/03/16)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.2.2 (2026/04/21)
 - 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/08/17)
 
 ## 相關專案

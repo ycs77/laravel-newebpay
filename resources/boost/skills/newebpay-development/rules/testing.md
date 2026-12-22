@@ -2,7 +2,7 @@
 
 ## 模擬 HTTP API 回應
 
-交易查詢、信用卡操作、電子錢包退款與定期定額修改可用 `NewebPay::fake()`，避免測試時連線藍新。傳入實際呼叫所對應的 Result class：
+交易查詢、信用卡操作、電子錢包退款、BNPL 請退款與定期定額修改可用 `NewebPay::fake()`，避免測試時連線藍新。傳入實際呼叫所對應的 Result class：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;

@@ -78,11 +78,10 @@ final class RefundBuilder extends Builder
 
         $data = $this->sendRequest($requestData, RefundResult::SUCCESS_STATUS);
 
-        $hashData = $this->crypto->hashBySHA($data['EncryptData']);
-
-        if (! hash_equals($hashData, (string) ($data['HashData'] ?? ''))) {
-            throw new DecryptException('雜湊驗證錯誤');
-        }
+        $this->crypto->verifyHashData(
+            $data['EncryptData'],
+            (string) ($data['HashData'] ?? '')
+        );
 
         $data['EncryptData'] = $this->crypto->decryptByAES($data['EncryptData']);
 

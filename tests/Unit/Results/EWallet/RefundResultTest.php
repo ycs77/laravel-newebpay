@@ -26,9 +26,10 @@ test('RefundResult → 解析退款成功結果', function () {
         ->and($result->isSuccess())->toBeTrue()
         ->and($result->isFail())->toBeFalse()
         ->and($result->message())->toBe('退款申請完成')
+        ->and($result->uid())->toBe('TestMerchantID1234')
         ->and($result->tradeNo())->toBe('21053116112052752')
         ->and($result->orderNo())->toBe('Order001')
-        ->and($result->refundAmount())->toBe(100)
+        ->and($result->amount())->toBe(100)
         ->and($result->refundDate())->toEqual(Carbon::create(2025, 1, 1, 12, 34, 56))
         ->and($result->bankCode())->toBe('0000')
         ->and($result->bankMessage())->toBe('成功');
