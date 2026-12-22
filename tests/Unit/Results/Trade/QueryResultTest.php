@@ -113,7 +113,7 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
     $result = makeQueryResult([
         'PaymentType' => PaymentType::VACC->value,
         'PayInfo' => '(822)12345678901234',
-        'ExpireDate' => '2023-01-02',
+        'ExpireDate' => '2023-01-02 23:59:59',
         'OrderStatus' => 0,
     ]);
 
@@ -122,7 +122,7 @@ test('QueryResult → 解析 ATM 付款狀態查詢', function () {
     expect($result->paymentType())->toBe(PaymentType::VACC);
     expect($result->hasPaymentStatus())->toBeTrue();
     expect($paymentStatus->payInfo())->toBe('(822)12345678901234')
-        ->and($paymentStatus->expireDate()->format('Y-m-d'))->toBe('2023-01-02')
+        ->and($paymentStatus->expireDate()->format('Y-m-d H:i:s'))->toBe('2023-01-02 23:59:59')
         ->and($paymentStatus->sourceBankId())->toBeNull()
         ->and($paymentStatus->sourceAccountNo())->toBeNull()
         ->and($paymentStatus->orderStatus())->toBe(OrderStatus::UNPAID);
@@ -132,7 +132,7 @@ test('QueryResult → 解析智慧 ATM 2.0 指定轉帳來源查詢', function (
     $result = makeQueryResult([
         'PaymentType' => PaymentType::VACC->value,
         'PayInfo' => '(809)12345678901234',
-        'ExpireDate' => '2023-01-02',
+        'ExpireDate' => '2023-01-02 23:59:59',
         'SourceBankId' => '004',
         'SourceAccountNo' => '012345678901',
         'OrderStatus' => 0,
@@ -177,6 +177,7 @@ test('QueryResult → 解析 LINE Pay 電子錢包查詢', function () {
     expect($digitalWallet->respondCode())->toBe('00')
         ->and($digitalWallet->closeAmt())->toBe(120)
         ->and($digitalWallet->closeStatus())->toBe(CaptureStatus::NOT_CAPTURED)
+        ->and($digitalWallet->backBalance())->toBeNull()
         ->and($digitalWallet->backStatus())->toBe(RefundStatus::NOT_REFUNDED)
         ->and($digitalWallet->respondMsg())->toBe('交易成功')
         ->and($digitalWallet->paymentMethod())->toBe(PaymentType::LINEPAY)
@@ -250,6 +251,25 @@ test('QueryResult → 解析 TWQR 電子錢包查詢', function () {
         ->and($digitalWallet->authBank())->toBe(AuthBank::EZPAY)
         ->and($digitalWallet->authBank()->label())->toBe('簡單行動支付');
 });
+
+test('QueryResult → 解析支付寶與微信支付電子錢包查詢', function (PaymentType $paymentType, string $paymentMethod) {
+    $result = makeWalletQueryResult($paymentType, [
+        'PaymentMethod' => $paymentMethod,
+        'BackBalance' => 120,
+        'AuthBank' => 'EZPAY',
+    ]);
+
+    $digitalWallet = $result->digitalWallet();
+
+    expect($result->paymentType())->toBe($paymentType)
+        ->and($result->hasDigitalWallet())->toBeTrue()
+        ->and($digitalWallet->paymentMethod())->toBe($paymentType)
+        ->and($digitalWallet->backBalance())->toBe(120)
+        ->and($digitalWallet->authBank())->toBe(AuthBank::EZPAY);
+})->with([
+    '支付寶' => [PaymentType::EZPALIPAY, 'EZALIPAY'],
+    '微信支付' => [PaymentType::EZPWECHAT, 'EZWECHAT'],
+]);
 
 test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
     $result = makeQueryResult([

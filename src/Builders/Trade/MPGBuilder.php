@@ -329,12 +329,24 @@ final class MPGBuilder extends Builder
     /**
      * 信用卡支付
      *
-     * @param  bool  $enabled  是否啟用信用卡支付
+     * @param  bool  $enabled  是否啟用信用卡一次付清
      * @param  bool  $red  是否啟用紅利
      * @param  CreditInst|list<CreditInst>  $inst  分期設定，使用陣列可開啟多種分期，例如：`[CreditInst::P3, CreditInst::P6]`
+     *
+     * @throws InvalidArgumentException
      */
     public function withCredit(bool $enabled = true, bool $red = false, CreditInst|array $inst = CreditInst::NONE): self
     {
+        if (is_array($inst) && count($inst) > 1) {
+            if (in_array(CreditInst::ALL, $inst, true)) {
+                throw new InvalidArgumentException('啟用全部分期時不可同時指定其他分期期別');
+            }
+
+            if (in_array(CreditInst::NONE, $inst, true)) {
+                throw new InvalidArgumentException('不啟用分期時不可同時指定其他分期期別');
+            }
+        }
+
         $this->options->credit = $enabled;
         $this->options->creditRed = $red;
         $this->options->creditInstallment = $inst;

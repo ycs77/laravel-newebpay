@@ -27,4 +27,7 @@ enum CreditInst: int
 
     /** 分 24 期 */
     case P24 = 24;
+
+    /** 分 30 期 */
+    case P30 = 30;
 }

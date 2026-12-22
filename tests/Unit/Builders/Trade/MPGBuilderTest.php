@@ -114,6 +114,25 @@ test('MPGBuilder → 可指定繳費截止時間', function () {
     expect($options->toArray()['TradeInfo'])->toHaveKey('ExpireTime', '183000');
 });
 
+test('MPGBuilder → 可混合設定繳費日期與截止時間', function (string $now, int|string|DateTimeInterface $date, int|string|DateTimeInterface $time, string $expectedDate, string $expectedTime) {
+    Carbon::setTestNow($now);
+
+    $options = $this->builder
+        ->withExpireDate($date)
+        ->withExpireTime($time)
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('ExpireDate', $expectedDate)
+        ->toHaveKey('ExpireTime', $expectedTime);
+})->with([
+    '天數搭配時間字串' => ['2025-01-01 10:25:30', 7, '18:30:00', '20250108', '183000'],
+    '日期字串搭配分鐘數' => ['2025-01-01 10:25:30', '2025-02-01', 60, '20250201', '112530'],
+    '日期字串搭配分鐘數跨日' => ['2025-01-01 23:50:00', '2025-01-01', 30, '20250102', '002000'],
+    'DateTimeInterface 搭配分鐘數跨日' => ['2025-01-01 10:00:00', Carbon::create(2025, 1, 15, 23, 50, 0), 30, '20250116', '002000'],
+    '天數搭配 DateTimeInterface 時間' => ['2025-01-01 10:00:00', 7, Carbon::create(2025, 1, 1, 18, 30, 0), '20250108', '183000'],
+]);
+
 test('MPGBuilder → 信用卡預設不啟用紅利與分期', function () {
     $options = $this->builder->withCredit()->options();
 
@@ -148,13 +167,38 @@ test('MPGBuilder → 信用卡可指定多種分期期數', function () {
 });
 
 test('MPGBuilder → 信用卡紅利與分期同時設定', function () {
-    $options = $this->builder->withCredit(red: true, inst: [CreditInst::P3, CreditInst::P6])->options();
+    $options = $this->builder->withCredit(red: true, inst: [CreditInst::P3, CreditInst::P6, CreditInst::P30])->options();
 
     expect($options->toArray()['TradeInfo'])
         ->toHaveKey('CREDIT', 1)
         ->toHaveKey('CreditRed', 1)
-        ->toHaveKey('InstFlag', '3,6');
+        ->toHaveKey('InstFlag', '3,6,30');
 });
+
+test('MPGBuilder → 信用卡可不啟用一次付清而獨立設定紅利與分期', function (bool $red, CreditInst|array $inst, array $expected, array $unexpected) {
+    $options = $this->builder->withCredit(enabled: false, red: $red, inst: $inst)->options();
+    $tradeInfo = $options->toArray()['TradeInfo'];
+
+    foreach ($expected as $key => $value) {
+        expect($tradeInfo)->toHaveKey($key, $value);
+    }
+
+    foreach ($unexpected as $key) {
+        expect($tradeInfo)->not->toHaveKey($key);
+    }
+})->with([
+    '僅啟用紅利' => [true, CreditInst::NONE, ['CreditRed' => 1], ['CREDIT', 'InstFlag']],
+    '僅啟用分期' => [false, CreditInst::P30, ['InstFlag' => '30'], ['CREDIT', 'CreditRed']],
+    '同時啟用紅利與分期' => [true, CreditInst::P30, ['CreditRed' => 1, 'InstFlag' => '30'], ['CREDIT']],
+    '單一元素 NONE 陣列不輸出分期' => [false, [CreditInst::NONE], [], ['CREDIT', 'CreditRed', 'InstFlag']],
+]);
+
+test('MPGBuilder → 信用卡特殊分期值不可與其他期別混用', function (array $inst) {
+    $this->builder->withCredit(inst: $inst);
+})->with([
+    '全部分期混用' => [[CreditInst::ALL, CreditInst::P3]],
+    '不啟用分期混用' => [[CreditInst::NONE, CreditInst::P3]],
+])->throws(InvalidArgumentException::class);
 
 test('MPGBuilder → 啟用 3D 安全驗證', function () {
     $options = $this->builder->with3DSecure()->options();

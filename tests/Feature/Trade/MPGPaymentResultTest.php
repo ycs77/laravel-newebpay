@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\PaymentType;
+use Ycs77\NewebPay\Exceptions\DecryptException;
 use Ycs77\NewebPay\Facades\NewebPay;
 use Ycs77\NewebPay\Results\Trade\PaymentResult;
 
@@ -10,6 +11,9 @@ use function Pest\Laravel\partialMock;
 
 test('MPG 金流 → 解析金流回傳資料', function () {
     $crypto = partialMock(Crypto::class);
+    $crypto->shouldReceive('hashBySHA')
+        ->with('encrypted_trade_data')
+        ->andReturn('encrypted_sha_data');
     $crypto->allows('decryptByAES')->andReturn([
         'Status' => 'SUCCESS',
         'Message' => '授權成功',
@@ -44,8 +48,7 @@ test('MPG 金流 → 解析金流回傳資料', function () {
         'MerchantID' => 'TestMerchantID1234',
         'TradeInfo' => 'encrypted_trade_data',
         'TradeSha' => 'encrypted_sha_data',
-        'Version' => '2.0',
-        'EncryptType' => 1,
+        'Version' => '2.3',
     ]));
 
     expect($result)->toBeInstanceOf(PaymentResult::class)
@@ -62,3 +65,77 @@ test('MPG 金流 → 解析金流回傳資料', function () {
         ->and($result->ip())->toBe('127.0.0.1')
         ->and($result->escrowBank())->toBe('HNCB');
 });
+
+test('MPG 金流 → TradeSha 驗證失敗或缺少時拋出 DecryptException', function (array $payload) {
+    $crypto = partialMock(Crypto::class);
+    $crypto->allows('hashBySHA')
+        ->with('encrypted_trade_data')
+        ->andReturn('expected_sha_data');
+
+    NewebPay::result(Request::create('/callback', 'POST', $payload));
+})->with([
+    'TradeSha 錯誤' => [[
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => 'encrypted_trade_data',
+        'TradeSha' => 'invalid_sha_data',
+        'Version' => '2.3',
+    ]],
+    'TradeSha 空字串' => [[
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => 'encrypted_trade_data',
+        'TradeSha' => '',
+        'Version' => '2.3',
+    ]],
+    '缺少 TradeSha' => [[
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => 'encrypted_trade_data',
+        'Version' => '2.3',
+    ]],
+    'TradeInfo 為陣列' => [[
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => ['encrypted_trade_data'],
+        'TradeSha' => 'expected_sha_data',
+        'Version' => '2.3',
+    ]],
+    'TradeSha 為陣列' => [[
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => 'encrypted_trade_data',
+        'TradeSha' => ['expected_sha_data'],
+        'Version' => '2.3',
+    ]],
+])->throws(DecryptException::class, '雜湊驗證錯誤');
+
+test('MPG 金流 → 內外層交易狀態不一致或內層缺少 Status 時以解密後的 TradeInfo.Status 為準', function (array $decryptedTradeInfo, string $expectedStatus) {
+    $crypto = partialMock(Crypto::class);
+    $crypto->shouldReceive('hashBySHA')
+        ->with('encrypted_trade_data')
+        ->andReturn('encrypted_sha_data');
+    $crypto->allows('decryptByAES')->andReturn($decryptedTradeInfo);
+
+    $result = NewebPay::result(Request::create('/callback', 'POST', [
+        'Status' => 'SUCCESS',
+        'MerchantID' => 'TestMerchantID1234',
+        'TradeInfo' => 'encrypted_trade_data',
+        'TradeSha' => 'encrypted_sha_data',
+        'Version' => '2.3',
+    ]));
+
+    expect($result->status())->toBe($expectedStatus)
+        ->and($result->toArray()['Status'])->toBe($expectedStatus)
+        ->and($result->isSuccess())->toBeFalse()
+        ->and($result->isFail())->toBeTrue();
+})->with([
+    '外層成功、內層失敗' => [
+        ['Status' => 'MPG03009', 'Message' => '交易失敗', 'Result' => []],
+        'MPG03009',
+    ],
+    '內層缺少 Status' => [
+        ['Message' => '狀態缺失', 'Result' => []],
+        '',
+    ],
+]);

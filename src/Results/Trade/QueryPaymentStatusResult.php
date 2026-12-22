@@ -25,7 +25,7 @@ class QueryPaymentStatusResult extends Result
      */
     public function expireDate(): Carbon
     {
-        return Carbon::createFromFormat('Y-m-d', $this->data['ExpireDate']);
+        return Carbon::createFromFormat('Y-m-d H:i:s', $this->data['ExpireDate']);
     }
 
     /**

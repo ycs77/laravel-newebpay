@@ -197,6 +197,7 @@ class CreditResult extends Result
     {
         return [
             'AuthBank',
+            'CardBank',
             'RespondCode',
             'Auth',
             'Card6No',

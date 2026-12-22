@@ -200,3 +200,30 @@ test('電子錢包退款 → 模擬退款交易', function () {
         ->and($result->tradeNo())->toBe('21053116112052752')
         ->and($result->amount())->toBe(100);
 });
+
+test('電子錢包退款 → 支援指定各種電子錢包付款方式', function (string $method, PaymentType $paymentType) {
+    NewebPay::fake([
+        RefundResult::make(array_merge($this->responseData, [
+            'EncryptData' => $this->decryptedData,
+        ])),
+    ]);
+
+    NewebPay::eWallet()
+        ->refund()
+        ->{$method}()
+        ->withOrder('Order001')
+        ->withAmount(100)
+        ->send();
+
+    NewebPay::assertSent(EWallet::class, 'refund', function (RefundOptions $options) use ($paymentType) {
+        return $options->paymentType === $paymentType
+            && $options->toArray()['EncryptData_']['PaymentType'] === $paymentType->value;
+    });
+})->with([
+    '玉山 Wallet' => ['withEsunWallet', PaymentType::ESUNWALLET],
+    'LINE Pay' => ['withLinePay', PaymentType::LINEPAY],
+    '台灣 Pay' => ['withTaiwanPay', PaymentType::TAIWANPAY],
+    'TWQR' => ['withTwqr', PaymentType::TWQR],
+    '支付寶' => ['withEzPayAlipay', PaymentType::EZPALIPAY],
+    '微信支付' => ['withEzPayWeChat', PaymentType::EZPWECHAT],
+]);

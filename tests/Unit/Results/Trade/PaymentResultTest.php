@@ -56,6 +56,7 @@ function makeCreditPaymentResult(): PaymentResult
         'ECI' => '',
         'PaymentMethod' => 'CREDIT',
         'AuthBank' => 'CTBC',
+        'CardBank' => 'Esun',
     ]);
 }
 
@@ -89,6 +90,7 @@ test('PaymentResult → 解析信用卡付款', function () {
         ->and($result->hasTaiwanPay())->toBeFalse();
     expect($credit->authBank())->toBe(AuthBank::CTBC)
         ->and($credit->authBank()->label())->toBe('中國信託銀行')
+        ->and($credit->cardBank())->toBe('Esun')
         ->and($credit->respondCode())->toBe('00')
         ->and($credit->auth())->toBe('222111')
         ->and($credit->card6No())->toBe('400022')
@@ -99,6 +101,13 @@ test('PaymentResult → 解析信用卡付款', function () {
         ->and($credit->ECI())->toBe('')
         ->and($credit->tokenUseStatus())->toBe(TokenUseStatus::NOT_USED)
         ->and($credit->paymentMethod())->toBe(CreditPaymentMethod::CREDIT);
+
+    $withoutCardBank = makePaymentResult('授權成功', [
+        'EscrowBank' => 'HNCB',
+        'PaymentType' => 'CREDIT',
+        'AuthBank' => 'CTBC',
+    ]);
+    expect($withoutCardBank->credit()->cardBank())->toBeNull();
 });
 
 test('PaymentResult → 解析 ATM 付款', function () {

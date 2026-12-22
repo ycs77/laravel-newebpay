@@ -15,6 +15,17 @@ class CustomerResult extends BaseResult
     use Concerns\HasTradeNo;
 
     /**
+     * 交易狀態
+     *
+     * 1. 若取號成功，則回傳 SUCCESS。
+     * 2. 若取號失敗，則回傳錯誤代碼。
+     */
+    public function status(): string
+    {
+        return $this->data['TradeInfo']['Status'] ?? '';
+    }
+
+    /**
      * 敘述此次交易狀態
      */
     public function message(): string
@@ -132,6 +143,17 @@ class CustomerResult extends BaseResult
     public function lgs(): CustomerLgsResult
     {
         return new CustomerLgsResult($this->result);
+    }
+
+    /**
+     * Transform the input data.
+     */
+    protected function transformData(array $data): array
+    {
+        $data = parent::transformData($data);
+        $data['Status'] = $data['TradeInfo']['Status'] ?? '';
+
+        return $data;
     }
 
     /**

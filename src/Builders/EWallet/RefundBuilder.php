@@ -33,11 +33,63 @@ final class RefundBuilder extends Builder
     }
 
     /**
+     * 指定付款方式為玉山 Wallet
+     */
+    public function withEsunWallet(): self
+    {
+        $this->options->paymentType = PaymentType::ESUNWALLET;
+
+        return $this;
+    }
+
+    /**
+     * 指定付款方式為 LINE Pay
+     */
+    public function withLinePay(): self
+    {
+        $this->options->paymentType = PaymentType::LINEPAY;
+
+        return $this;
+    }
+
+    /**
+     * 指定付款方式為台灣 Pay
+     *
+     * 台灣 Pay 僅支援全額退款，退款金額須等於訂單金額。
+     */
+    public function withTaiwanPay(): self
+    {
+        $this->options->paymentType = PaymentType::TAIWANPAY;
+
+        return $this;
+    }
+
+    /**
      * 指定付款方式為 TWQR
      */
     public function withTwqr(): self
     {
         $this->options->paymentType = PaymentType::TWQR;
+
+        return $this;
+    }
+
+    /**
+     * 指定付款方式為支付寶
+     */
+    public function withEzPayAlipay(): self
+    {
+        $this->options->paymentType = PaymentType::EZPALIPAY;
+
+        return $this;
+    }
+
+    /**
+     * 指定付款方式為微信支付
+     */
+    public function withEzPayWeChat(): self
+    {
+        $this->options->paymentType = PaymentType::EZPWECHAT;
 
         return $this;
     }

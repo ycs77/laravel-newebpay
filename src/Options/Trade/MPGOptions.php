@@ -4,6 +4,7 @@ namespace Ycs77\NewebPay\Options\Trade;
 
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Support\Arr;
 use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
@@ -177,45 +178,53 @@ final class MPGOptions extends Options
         ];
 
         // 繳費有效期限
-        if (is_int($this->expireDate) || is_int($this->expireTime)) {
-            $date = Carbon::now()
-                ->addDays($this->expireDate ?? 0)
-                ->addMinutes($this->expireTime ?? 0);
+        $expireDate = $this->expireDate === '' ? null : $this->expireDate;
+        $expireTime = $this->expireTime === '' ? null : $this->expireTime;
+
+        if (is_int($expireTime)) {
+            $baseDate = match (true) {
+                $expireDate === null => Carbon::now(),
+                is_int($expireDate) => Carbon::now()->addDays($expireDate),
+                $expireDate instanceof DateTimeInterface => Carbon::instance($expireDate)->copy(),
+                default => Carbon::parse($expireDate)->setTimeFrom(Carbon::now()),
+            };
+
+            $date = $baseDate->addMinutes($expireTime);
 
             $tradeData['ExpireDate'] = $date->format('Ymd');
-
-            if (is_int($this->expireTime)) {
-                $tradeData['ExpireTime'] = $date->format('His');
-            }
+            $tradeData['ExpireTime'] = $date->format('His');
         } else {
-            if ($this->expireDate) {
-                $tradeData['ExpireDate'] = $this->expireDate instanceof DateTimeInterface
-                    ? $this->expireDate->format('Ymd')
-                    : Carbon::parse($this->expireDate)->format('Ymd');
+            if ($expireDate !== null) {
+                $tradeData['ExpireDate'] = match (true) {
+                    is_int($expireDate) => Carbon::now()->addDays($expireDate)->format('Ymd'),
+                    $expireDate instanceof DateTimeInterface => $expireDate->format('Ymd'),
+                    default => Carbon::parse($expireDate)->format('Ymd'),
+                };
             }
-            if ($this->expireTime) {
-                $tradeData['ExpireTime'] = $this->expireTime instanceof DateTimeInterface
-                    ? $this->expireTime->format('His')
-                    : Carbon::createFromFormat('H:i:s', $this->expireTime)->format('His');
+            if ($expireTime !== null) {
+                $tradeData['ExpireTime'] = $expireTime instanceof DateTimeInterface
+                    ? $expireTime->format('His')
+                    : Carbon::createFromFormat('H:i:s', $expireTime)->format('His');
             }
         }
 
         // 銀行相關支付方式
         if ($this->credit) {
             $tradeData['CREDIT'] = 1;
+        }
+        if ($this->creditRed) {
+            $tradeData['CreditRed'] = 1;
+        }
 
-            if ($this->creditRed) {
-                $tradeData['CreditRed'] = 1;
-            }
+        $creditInstallments = array_values(array_filter(
+            Arr::wrap($this->creditInstallment),
+            fn (CreditInst $inst) => $inst !== CreditInst::NONE,
+        ));
 
-            if (($this->creditInstallment instanceof CreditInst &&
-                $this->creditInstallment !== CreditInst::NONE) ||
-                is_array($this->creditInstallment)
-            ) {
-                $tradeData['InstFlag'] = collect($this->creditInstallment)
-                    ->map(fn (CreditInst $inst) => $inst->value)
-                    ->join(',');
-            }
+        if ($creditInstallments !== []) {
+            $tradeData['InstFlag'] = collect($creditInstallments)
+                ->map(fn (CreditInst $inst) => $inst->value)
+                ->join(',');
         }
         if ($this->webAtm) {
             $tradeData['WEBATM'] = 1;

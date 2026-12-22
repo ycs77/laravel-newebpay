@@ -25,10 +25,10 @@ class Crypto
         $dataStr = http_build_query($data);
 
         $value = openssl_encrypt(
-            $this->addPadding($dataStr),
+            $dataStr,
             'AES-256-CBC',
             $this->hashKey,
-            OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING,
+            OPENSSL_RAW_DATA,
             $this->hashIV
         );
 
@@ -36,7 +36,7 @@ class Crypto
             throw new EncryptException('加密錯誤');
         }
 
-        return trim(bin2hex($value));
+        return bin2hex($value);
     }
 
     /**
@@ -74,11 +74,21 @@ class Crypto
      */
     public function decryptByAES(string $encryptedData): array
     {
+        if ($encryptedData === '' || strlen($encryptedData) % 2 !== 0 || ! ctype_xdigit($encryptedData)) {
+            throw new DecryptException('解密錯誤');
+        }
+
+        $binary = hex2bin($encryptedData);
+
+        if ($binary === false) {
+            throw new DecryptException('解密錯誤');
+        }
+
         $value = openssl_decrypt(
-            hex2bin($encryptedData),
+            $binary,
             'AES-256-CBC',
             $this->hashKey,
-            OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING,
+            OPENSSL_RAW_DATA,
             $this->hashIV
         );
 
@@ -86,10 +96,8 @@ class Crypto
             throw new DecryptException('解密錯誤');
         }
 
-        $jsonStr = $this->removePadding($value);
-
         try {
-            return json_decode($jsonStr, true, 512, JSON_THROW_ON_ERROR);
+            return json_decode($value, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw new DecryptException('解密錯誤', previous: $e);
         }
@@ -117,25 +125,6 @@ class Crypto
         if (! hash_equals($expectedHash, $hashData)) {
             throw new DecryptException('雜湊驗證錯誤');
         }
-    }
-
-    protected function addPadding(string $string, int $blocksize = 32): string
-    {
-        $len = strlen($string);
-        $pad = $blocksize - ($len % $blocksize);
-
-        return $string.str_repeat(chr($pad), $pad);
-    }
-
-    protected function removePadding(string $string): string
-    {
-        $pad = ord(substr($string, -1));
-
-        if ($pad < 1 || $pad > 32) {
-            return $string; // No padding
-        }
-
-        return substr($string, 0, -$pad);
     }
 
     /**

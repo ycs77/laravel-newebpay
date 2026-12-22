@@ -84,6 +84,8 @@ class QueryResult extends BaseResult implements CheckCodeVerifiable
             PaymentType::ESUNWALLET,
             PaymentType::TAIWANPAY,
             PaymentType::TWQR,
+            PaymentType::EZPALIPAY,
+            PaymentType::EZPWECHAT,
         );
     }
 
@@ -171,7 +173,7 @@ class QueryResult extends BaseResult implements CheckCodeVerifiable
     }
 
     /**
-     * 電子錢包（LINE Pay、玉山 Wallet、台灣 Pay、TWQR）
+     * 電子錢包（LINE Pay、玉山 Wallet、台灣 Pay、TWQR、支付寶、微信支付）
      */
     public function digitalWallet(): QueryDigitalWalletResult
     {

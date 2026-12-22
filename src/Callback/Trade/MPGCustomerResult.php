@@ -4,6 +4,7 @@ namespace Ycs77\NewebPay\Callback\Trade;
 
 use Illuminate\Http\Request;
 use Ycs77\NewebPay\Crypto\Crypto;
+use Ycs77\NewebPay\Exceptions\DecryptException;
 use Ycs77\NewebPay\Results\Trade\CustomerResult;
 
 class MPGCustomerResult
@@ -27,7 +28,16 @@ class MPGCustomerResult
             'Status', 'MerchantID', 'TradeInfo', 'TradeSha', 'Version', 'EncryptType'
         );
 
-        $data['TradeInfo'] = $this->crypto->decryptByAES($data['TradeInfo']);
+        $tradeInfo = $data['TradeInfo'] ?? null;
+        $tradeSha = $data['TradeSha'] ?? null;
+
+        if (! is_string($tradeInfo) || ! is_string($tradeSha)) {
+            throw new DecryptException('雜湊驗證錯誤');
+        }
+
+        $this->crypto->verifyHashData($tradeInfo, $tradeSha);
+
+        $data['TradeInfo'] = $this->crypto->decryptByAES($tradeInfo);
 
         return new CustomerResult($data);
     }

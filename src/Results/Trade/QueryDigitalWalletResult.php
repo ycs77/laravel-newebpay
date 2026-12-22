@@ -41,9 +41,9 @@ class QueryDigitalWalletResult extends Result
      * 2. 若此筆交易已發動退款，則本欄位回傳值為可退款餘額
      * 3. 目前不支援 LINE Pay
      */
-    public function backBalance(): int
+    public function backBalance(): ?int
     {
-        return $this->data['BackBalance'];
+        return $this->data['BackBalance'] ?? null;
     }
 
     /**
@@ -69,7 +69,11 @@ class QueryDigitalWalletResult extends Result
      */
     public function paymentMethod(): PaymentType
     {
-        return PaymentType::from($this->data['PaymentMethod']);
+        return match ($this->data['PaymentMethod']) {
+            'EZALIPAY' => PaymentType::EZPALIPAY,
+            'EZWECHAT' => PaymentType::EZPWECHAT,
+            default => PaymentType::from($this->data['PaymentMethod']),
+        };
     }
 
     /**
