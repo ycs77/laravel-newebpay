@@ -291,7 +291,8 @@ final class MPGBuilder extends Builder
     /**
      * 付款人電子信箱
      *
-     * 交易完成或付款完成時，通知付款人使用
+     * 藍新會在交易或付款完成時寄送通知至此信箱。
+     * 若付款人勾選記憶信箱且交易成功，藍新會記住付款頁最後使用的信箱。
      */
     public function withEmail(string $email): self
     {
@@ -301,7 +302,8 @@ final class MPGBuilder extends Builder
     }
 
     /**
-     * 關閉付款人電子信箱修改功能
+     * 禁止付款人修改電子信箱，並隱藏記憶信箱選項。
+     * 不影響記憶卡號功能，也不會變更已記憶的信箱。
      */
     public function disableEmailModify(): self
     {
@@ -358,9 +360,11 @@ final class MPGBuilder extends Builder
     }
 
     /**
-     * 信用卡記憶卡號
+     * 信用卡記憶卡號及信箱
      *
-     * @param  string  $identifier  付款人綁定資料，用於綁定付款人與信用卡卡號時使用。例：會員編號、Email。格式限英、數字、「.」、「_」、「@」、「-」。
+     * 付款人可在付款頁選擇是否記憶卡號。若未呼叫 `disableEmailModify()`，也可一併記憶信箱。
+     *
+     * @param  string  $identifier  付款人識別碼，例如會員編號或 Email。最多 20 個字元，限英文字母、數字、「.」、「_」、「@」、「-」。
      * @param  CreditRememberDemand|null  $demand  指定付款人信用卡快速結帳必填欄位設定
      */
     public function withCreditRemember(string $identifier, ?CreditRememberDemand $demand = null): self

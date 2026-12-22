@@ -237,28 +237,56 @@ NewebPay::payment()
 
 未呼叫的時侯，會依藍新商店後台設定決定。啟用時請一併設定 `ReturnURL` 與 `NotifyURL`（或於藍新後台設定）。
 
-#### 信用卡記憶卡號
+#### 信用卡記憶卡號及信箱
 
-啟用信用卡記憶卡號功能，傳入付款人綁定資料（例如：會員編號、Email），用於綁定付款人與信用卡卡號時使用，格式限英、數字、「.」、「_」、「@」、「-」：
+`withCreditRemember()` 讓付款人在付款頁選擇是否記憶卡號，也可一併記憶信箱。`withEmail()` 設定的是付款通知信箱，無法單獨啟用記憶信箱功能。
 
 ```php
+// 使用 Email 作為付款人識別碼，不預填通知信箱
 NewebPay::payment()
     ...
     ->withCreditRemember('john@example.com')
     ->submit();
-```
 
-信用卡記憶卡號的快速結帳必填欄位預設值為，必填信用卡到期日與背面末三碼，可以修改為只需填寫其中一個欄位：
-
-```php
+// 使用會員編號作為識別碼，預填通知信箱，允許記憶卡號及信箱
 NewebPay::payment()
     ...
-    // 必填信用卡到期日
-    ->withCreditRemember('john@example.com', CreditRememberDemand::EXPIRATION_DATE)
-    // 必填背面末三碼
-    ->withCreditRemember('john@example.com', CreditRememberDemand::CVC)
+    ->withEmail('john@example.com')
+    ->withCreditRemember('member001')
+    ->submit();
+
+// 僅允許記憶卡號，禁止修改信箱
+NewebPay::payment()
+    ...
+    ->withEmail('john@example.com')
+    ->disableEmailModify()
+    ->withCreditRemember('member001')
     ->submit();
 ```
+
+付款人勾選記憶信箱且交易成功後，藍新會記住付款頁最後使用的信箱。呼叫 `disableEmailModify()` 會隱藏記憶信箱選項，不會變更已記憶的信箱。
+
+同一位付款人再次結帳時，請傳入相同的識別碼（`TokenTerm`）。藍新會帶入遮罩後的卡號，若允許修改信箱，也會帶入已記憶的遮罩信箱。識別碼最多 20 個字元，限英文字母、數字、`.`、`_`、`@`、`-`。同一藍新會員旗下的不同商店不可共用識別碼。
+
+快速結帳預設必填信用卡到期日與安全碼，可透過第二個參數調整：
+
+```php
+use Ycs77\NewebPay\Enums\CreditRememberDemand;
+
+NewebPay::payment()
+    ...
+    ->withCreditRemember('member001', CreditRememberDemand::CVC)
+    ->submit();
+```
+
+| `CreditRememberDemand` | 必填欄位 |
+| --- | --- |
+| `EXPIRATION_DATE_AND_CVC` | 到期日與安全碼（預設） |
+| `EXPIRATION_DATE` | 到期日 |
+| `CVC` | 安全碼 |
+| `OPTIONAL` | 兩者皆非必填 |
+
+銀聯卡及美國運通卡僅支援 `EXPIRATION_DATE_AND_CVC` 和 `CVC`。
 
 #### WebATM／ATM 轉帳
 

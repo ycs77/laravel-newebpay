@@ -28,6 +28,13 @@ Route::post('/pay', function () {
 - 未呼叫或傳入 `false` 時，依藍新商店後台設定決定（並非強制關閉 3D 驗證）；呼叫時不會自動啟用 `withCredit()`。
 - 啟用時請一併設定 `withReturnUrl()` 與 `withNotifyUrl()`，或於藍新後台設定 API 應用 URL。
 
+### 信用卡記憶卡號及信箱
+
+- 呼叫 `withCreditRemember($identifier)` 讓付款人選擇是否記憶卡號。同一商店的同一付款人應沿用相同的 `TokenTerm`，不同商店不可共用。限 20 個字元以內，可用英文字母、數字、`.`、`_`、`@`、`-`。
+- `withEmail()` 只設定通知信箱。付款頁須有 `TokenTerm` 且允許修改信箱（預設），付款人才能一併勾選記憶信箱。交易成功後，藍新會記住付款頁最後使用的信箱。
+- `disableEmailModify()` 會隱藏記憶信箱選項，不影響記憶卡號或已記憶的信箱。
+- 第二個參數 `$demand` 使用 `CreditRememberDemand`，預設必填到期日與安全碼。銀聯卡及美國運通卡僅支援 `EXPIRATION_DATE_AND_CVC` 和 `CVC`。
+
 ### 電子支付 QR Code
 
 - LINE Pay、玉山 Wallet、台灣 Pay 預設依裝置選擇：行動裝置開啟對應 App，桌面瀏覽器顯示 QR Code。
