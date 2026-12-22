@@ -22,6 +22,7 @@
 ## 目錄
 
 - [版本需求](#版本需求)
+- [AI 快速開始](#ai-快速開始)
 - [安裝](#安裝)
 - [設定](#設定)
 - [測試信用卡號](#測試信用卡號)
@@ -61,6 +62,18 @@
 | --- | --- | --- |
 | 1.x | >=8.1 | >=9.x |
 | 2.x | >=8.1 | >=9.x |
+
+## AI 快速開始
+
+如果你使用 AI 開發工具，可以直接貼上以下提示詞讓 AI 協助完成安裝與專案整合引導：
+
+```text
+請幫我整合藍新金流套件 `ycs77/laravel-newebpay`，請依以下步驟進行：
+
+1. 先確認這個專案有沒有安裝過 Laravel Boost；如果還沒安裝，請參考官方文件 https://laravel.com/docs/boost 引導我先完成安裝。
+2. 確認已安裝 Laravel Boost 後，使用 Composer 安裝 `ycs77/laravel-newebpay`，並透過 Laravel Boost 安裝此套件提供的 `newebpay-development` skill。
+3. 安裝完成後，先簡短介紹一下這個套件支援哪些金流功能，再詢問我想先從哪個功能開始實作。
+```
 
 ## 安裝
 
@@ -133,7 +146,7 @@ defineProps<{
 </script>
 ```
 
-然後設定路由來發送 MPG 多功能付款請求。付款方式預設全部關閉，這裡以最常見的信用卡付款為例，用 `withCredit()` 顯式啟用：
+然後設定路由來發送 MPG 多功能付款請求。未透過 API 指定任何付款方式時，藍新會依商店後台設定顯示付款方式；這裡以最常見的信用卡付款為例，用 `withCredit()` 指定啟用：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;
@@ -204,10 +217,12 @@ NewebPay::payment()
     ->withCredit(red: true)
     // 分期付款：3、6 期
     ->withCredit(inst: [CreditInst::P3, CreditInst::P6])
+    // 不啟用一次付清，僅啟用分期付款
+    ->withCredit(enabled: false, inst: CreditInst::P3)
     ->submit();
 ```
 
-分期參數 `inst` 可傳單一 `CreditInst` 或陣列，選項如下：
+分期參數 `inst` 可傳單一 `CreditInst` 或陣列（`CreditInst::ALL`、`CreditInst::NONE` 不可與其他期別混用），選項如下：
 
 | 選項 | 說明 |
 |------|------|
@@ -215,9 +230,11 @@ NewebPay::payment()
 | `CreditInst::ALL` | 啟用全部分期 |
 | `CreditInst::P3` | 分 3 期 |
 | `CreditInst::P6` | 分 6 期 |
+| `CreditInst::P8` | 分 8 期（限閘道商店使用） |
 | `CreditInst::P12` | 分 12 期 |
 | `CreditInst::P18` | 分 18 期 |
 | `CreditInst::P24` | 分 24 期 |
+| `CreditInst::P30` | 分 30 期 |
 
 #### 3D 安全驗證
 
@@ -632,7 +649,7 @@ NewebPay::payment()
     ->submit();
 ```
 
-如果設定為分鐘數，則會自動計算出截止時間，並處理跨日的情況，因此繳費有效期限也只能設定為天數。比如這裡設定繳費截止為 2 天再加 60 分鐘：
+如果設定為分鐘數，會自動計算出截止時間，並處理跨日的情況（日期可傳入天數、日期字串或 `DateTimeInterface`）。比如這裡設定繳費截止為 2 天再加 60 分鐘：
 
 ```php
 NewebPay::payment()
@@ -1086,7 +1103,7 @@ if ($result->hasLgs()) {
 }
 ```
 
-取得數位 Wallet 的詳細資訊：
+取得數位 Wallet（LINE Pay、玉山 Wallet、台灣 Pay、TWQR、支付寶、微信支付）的詳細資訊：
 
 ```php
 if ($result->hasDigitalWallet()) {
@@ -1094,7 +1111,7 @@ if ($result->hasDigitalWallet()) {
     $digitalWallet->respondCode()             // 金融機構回應碼：'00'
     $digitalWallet->closeAmt()                // 請款金額：120
     $digitalWallet->closeStatus()             // 請款狀態：CaptureStatus::NOT_CAPTURED
-    $digitalWallet->backBalance()             // 可退款餘額：120（LINE Pay 不支援）
+    $digitalWallet->backBalance()             // 可退款餘額：120（LINE Pay 不支援，會回傳 null）
     $digitalWallet->backStatus()              // 退款狀態：RefundStatus::NOT_REFUNDED
     $digitalWallet->respondMsg()              // 授權結果訊息：'交易成功'
     $digitalWallet->paymentMethod()           // 交易類別：PaymentType::LINEPAY
@@ -1214,14 +1231,19 @@ $result = NewebPay::creditCard()
 
 ## 電子錢包退款
 
-目前支援 TWQR 退款，支援多次部分退款，一經發動無法取消：
+支援玉山 Wallet、LINE Pay、台灣 Pay、TWQR、支付寶與微信支付退款，一經發動無法取消（台灣 Pay 僅支援全額退款，退款金額須等於訂單金額）：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;
 
 $result = NewebPay::eWallet()
     ->refund()
+    ->withEsunWallet()      // 指定付款方式為玉山 Wallet
+    ->withLinePay()         // 指定付款方式為 LINE Pay
+    ->withTaiwanPay()       // 指定付款方式為台灣 Pay
     ->withTwqr()            // 指定付款方式為 TWQR
+    ->withEzPayAlipay()     // 指定付款方式為支付寶
+    ->withEzPayWeChat()     // 指定付款方式為微信支付
     ->withOrder('Order001') // 該筆交易的訂單編號
     ->withAmount(100)       // 退款金額
     ->send();

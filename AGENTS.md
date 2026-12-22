@@ -2,12 +2,19 @@
 
 ## 功能變更
 
-- 建立或調整功能時，同步更新對應的測試、`README.md` 與 `resources/boost/skills/newebpay-development/SKILL.md`。
+- 建立或調整功能時，同步更新對應的測試、`README.md` 與 `resources/boost/skills/newebpay-development/`。
 
 ## 文件
 
-- `README.md`：只保留最簡基本範例與必要說明，並維持既有風格。
-- `resources/boost/skills/newebpay-development/SKILL.md`：精簡記錄給 Agent 開發用的重點說明。
+- `README.md`：寫給人類開發者閱讀；維持既有內容架構與風格，保持簡單易懂，只保留最簡基本範例與必要說明。範例區塊中若重複列出同一個方法，是用來示範多種不同用法，並非要求同時重複呼叫。
+
+### `resources/boost/skills/newebpay-development/`
+
+- 寫給使用套件的 Agent。以繁體中文和台灣金流用語撰寫，保留程式碼與專有名詞的英文原名。遵循 `/writing-for-agents`：入口按情境指向 `rules/`，同一主題的用法與限制放在一起，只寫一次。
+- 藍新行為以官方 PDF 為準，套件用法對照 `src/` 與 `tests/`。區分套件預設值、商店後台設定與 API 指定值，以及請求成功與交易成功。
+- 說明套件怎麼用，網站的業務流程留給開發者決定。回傳端點依付款方式說明觸發時機與建議用途，區分必要條件和建議做法。
+- 範例只示範一條可行流程，交代輸入來源與必要前提。涉及 Laravel 版本差異時，依使用者專案的版本與既有寫法引導。
+- 測試範例以驗證套件的基本成功流程為主，不要求模擬第三方例外或驗證網站的業務邏輯。
 
 ## 測試
 

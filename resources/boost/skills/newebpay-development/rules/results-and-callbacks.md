@@ -1,73 +1,68 @@
-# callback 與回傳結果
+# 回傳結果、Callback／Notify 與例外處理
 
-## 使用正確解析方法
+## 解析藍新 POST 回傳
 
-| 藍新 POST 類型 | 解析方法 |
+直接將 Laravel `Request` 傳入對應解析方法，套件會自動處理雜湊驗證與 AES 解密：
+
+| 藍新 POST 來源 | 解析方法 |
 | --- | --- |
-| MPG 付款 callback 或 notify | `NewebPay::result($request)` |
-| ATM、超商取號 | `NewebPay::customer($request)` |
-| 定期定額建立 callback | `NewebPay::periodResult($request)` |
-| 定期定額每期授權通知 | `NewebPay::periodNotify($request)` |
+| MPG `ReturnURL` / `NotifyURL` | `NewebPay::result($request)` |
+| MPG `CustomerURL`（ATM／超商取號） | `NewebPay::customer($request)` |
+| 定期定額 `ReturnURL` | `NewebPay::periodResult($request)` |
+| 定期定額 `NotifyURL`（每期授權通知） | `NewebPay::periodNotify($request)` |
 
-將 Laravel `Request` 原樣傳入套件。套件會處理解密與回傳格式；應用程式不應自行讀取或解密藍新的加密欄位。
+### ReturnURL 與 NotifyURL 觸發時機與建議用途
 
-## 判斷結果
+- **即時支付**（信用卡、電子錢包、BNPL、WebATM）：付款完成後可跳轉回 `ReturnURL`，也會發送幕後通知至 `NotifyURL`。
+- **非即時支付**（ATM、超商代碼／條碼／取貨付款）：消費者在藍新完成取號後才至實體通路繳費，付款完成只會透過 `NotifyURL` 通知。
+- 一般建議 `ReturnURL` 用於顯示結果畫面或導頁給使用者，`NotifyURL` 用於背景處理訂單狀態更新；實際分工可依啟用的付款方式與專案需求自行調整。
 
-MPG 與取號結果先使用 `isSuccess()` 或 `isFail()`，失敗時以 `message()` 顯示或記錄原因。成功後，常用資料包括：
+### 雜湊驗證與交易狀態可信來源
 
-```php
-$result->orderNo();      // 商店訂單編號
-$result->tradeNo();      // 藍新交易序號
-$result->amount();       // 整數金額
-$result->paymentType();  // PaymentType Enum
-$result->payTime();      // Carbon|null
-```
+- `NewebPay::result()` 與 `NewebPay::customer()` 會先檢查 `TradeInfo` / `TradeSha` 型別並驗證 `TradeSha`，缺少、非字串或驗證不符時拋出 `DecryptException`。
+- `status()`、`isSuccess()`、`isFail()` 與 `$result->toArray()['Status']` 一律以解密後的 `TradeInfo.Status` 為準，不依賴未受雜湊保護的外層 POST `Status`。
 
-有限分類 getter 回傳 Enum：`paymentType()` 使用 `PaymentType`；信用卡與定期定額的 `paymentMethod()` 使用 `CreditPaymentMethod`，數位 Wallet 與 BNPL 則使用 `PaymentType`；`authBank()` 使用 `AuthBank`，`cryptoCurrency()` 使用 `CryptoCurrency`，條碼的 `payStore()` 使用 `BarcodePayStore`。
+## 讀取 Result 資料
 
-```php
-$result->paymentType()->value;    // 原始代碼，例如 'CREDIT'
-$result->paymentType()->label();  // 固定繁體中文名稱
-```
+一律先以 `$result->isSuccess()` 或 `$result->isFail()` 判斷結果（失敗時以 `$result->status()` 與 `$result->message()` 取得代碼與原因）。
 
-Enum 的顯示名稱使用 `label()`。`storeName()`、`cvscomName()` 直接回傳上游提供的門市名稱與取貨人姓名。必要分類遇到未知代碼會拋出 `ValueError`；可選 ezPay `channelId()` 缺值回傳 `null`，有值但未知則拋出 `ValueError`，名稱使用 `channelId()?->label()`。
+`PaymentResult` 常用欄位：`orderNo()`、`tradeNo()`、`merchantID()`、`amount()`（`int`）、`paymentType()`（`PaymentType`）、`payTime()`（`?Carbon`）、`ip()`、`escrowBank()`。
 
-`result()`、`toArray()` 回傳原始資料。`status()` 回傳請求狀態或錯誤代碼，`respondCode()` 回傳上游回應碼，物流 `storeType()` 回傳超商類別名稱；這些欄位使用字串。
+### 依付款方式讀取細節
 
-不同付款方式才會有不同細節。先用 `has…()` 判斷，再讀取對應資料：
+讀取特定付款方式的細節物件前，先呼叫對應的 `has*()` 判斷：
 
-```php
-if ($result->hasCredit()) {
-    $credit = $result->credit();
-    $authorization = $credit->auth();
-    $method = $credit->paymentMethod(); // CreditPaymentMethod::CREDIT
-    $methodCode = $method->value;       // 'CREDIT'
-    $methodLabel = $method->label();    // '台灣發卡機構核發之信用卡'
-    $bank = $credit->authBank();        // AuthBank::CTBC
-}
+- `PaymentResult`：`hasCredit()` -> `credit()`、`hasAtm()` -> `atm()`、`hasStoreCode()` -> `storeCode()`、`hasStoreBarcode()` -> `storeBarcode()`、`hasLgs()` -> `lgs()`、`hasEzPay()` -> `ezPay()`、`hasEsunWallet()` -> `esunWallet()`、`hasTaiwanPay()` -> `taiwanPay()`、`hasBitoPay()` -> `bitoPay()`、`hasBNPL()` -> `BNPL()`。
+  - `CreditResult` 包含 `cardBank()`（`?string`，發卡行）、`authBank()`（`AuthBank`）、`paymentMethod()`（`CreditPaymentMethod`）及分期／紅利／DCC 欄位。
+- `CustomerResult`：`expireDate()`（`?Carbon`，`Y-m-d`）、`expireTime()`（`?Carbon`，`His`），搭配 `hasAtm()`、`hasStoreCode()`、`hasStoreBarcode()`、`hasLgs()`。
+- `QueryResult`：
+  - `isSuccess()` 代表**查詢 API 請求成功**，不代表該筆交易已付款；請以 `tradeStatus()`（`TradeStatus` Enum，例如 `$result->tradeStatus() === TradeStatus::PAID`）判斷實際付款狀態。
+  - 常用欄位：`createTime()`、`payTime()`、`fundTime()`，搭配：
+  - `hasCredit()` -> `credit()`
+  - `hasPaymentStatus()` -> `paymentStatus()`：`expireDate()` 以 `Y-m-d H:i:s` 解析為 `Carbon`；另含智慧 ATM 2.0 的 `sourceBankId()`、`sourceAccountNo()`。
+  - `hasLgs()` -> `lgs()`
+  - `hasDigitalWallet()` -> `digitalWallet()`：涵蓋 `LINEPAY`、`ESUNWALLET`、`TAIWANPAY`、`TWQR`、`EZPALIPAY`、`EZPWECHAT`。`backBalance()` 回傳 `?int`（LINE Pay 不支援，回傳 `null`）；`paymentMethod()` 已將藍新查詢回傳的 `EZALIPAY`／`EZWECHAT` 映射為 `PaymentType::EZPALIPAY`／`EZPWECHAT`。
+  - `hasBNPL()` -> `BNPL()`：請退款狀態使用 `BNPLCaptureStatus` 與 `BNPLRefundStatus`。
 
-if ($result->hasAtm()) {
-    $bankCode = $result->atm()->payBankCode();
-}
-```
+### Enum 取值規則
 
-超商代碼、條碼、物流、ezPay、玉山 Wallet、台灣 Pay、BNPL 與交易查詢也各有相應的 `has…()` 與細節方法（AFTEE 支付完成使用 `hasBNPL()` 與 `BNPL()`，透過 `inst()` 與 `payAmt()` 取得分期期別與實際付款金額）。依實際付款方式讀取，避免假設所有 Result 都有相同欄位。
+Enum getter 以 `->value` 取得原始代碼，以 `->label()` 取得繁體中文名稱（如 `$result->paymentType()->label()`）。必要欄位遇到未知代碼會拋出 `ValueError`；可選的 `EzPayResult::channelId()` 缺值回傳 `null`（顯示名稱用 `channelId()?->label()`）。
 
-## 定期定額與例外
+## 例外處理
 
-定期定額建立結果和每期通知使用各自的解析方法。成功後可讀取委託單號、授權期數與授權資料；每期通知則可讀取本期金額、已授權期數與下期授權日。
-
-查詢、信用卡操作、電子錢包退款與定期定額 API 失敗時可能拋出 `NewebPayException`（電子錢包退款回應雜湊驗證或解密失敗時會拋出 `DecryptException`）。需要顯示或紀錄 API 錯誤時，取得狀態與訊息：
+| 例外類別 | 觸發時機 | 常用方法 |
+| --- | --- | --- |
+| `NewebPayException` | 後端 HTTP API 回傳非成功狀態 | `getApiStatus()`、`getApiMessage()`、`context()` |
+| `DecryptException` | `TradeSha`／`HashData` 驗證失敗、輸入型別異常或 AES 解密失敗 | 標準例外訊息 |
+| `InvalidCheckCodeException` | 查詢或信用卡 API 回應的 `CheckCode` 驗證失敗 | 標準例外訊息 |
 
 ```php
 use Ycs77\NewebPay\Exceptions\NewebPayException;
 
 try {
-    $result = NewebPay::query()
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->get();
+    $result = NewebPay::query()->withOrder('Order001')->withAmount(1050)->get();
 } catch (NewebPayException $e) {
+    logger()->error($e->getMessage(), $e->context());
     $status = $e->getApiStatus();
     $message = $e->getApiMessage();
 }
