@@ -5,6 +5,7 @@ namespace Ycs77\NewebPay\Resources;
 use Ycs77\NewebPay\Builders\Period\AlterBuilder;
 use Ycs77\NewebPay\Builders\Period\AlterStatusBuilder;
 use Ycs77\NewebPay\Builders\Period\CreateBuilder;
+use Ycs77\NewebPay\Builders\Period\QueryBuilder;
 use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
@@ -43,6 +44,13 @@ final class Period
     {
         return new AlterBuilder(
             $this->factory, $this->crypto, $this->httpTransporter, $this->prependAppUrl, $this->factory->config()
+        );
+    }
+
+    public function query(): QueryBuilder
+    {
+        return new QueryBuilder(
+            $this->factory, $this->crypto, $this->httpTransporter, $this->factory->config()
         );
     }
 }

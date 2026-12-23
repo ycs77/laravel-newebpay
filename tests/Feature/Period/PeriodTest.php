@@ -1,15 +1,19 @@
 <?php
 
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use Ycs77\NewebPay\Crypto\Crypto;
+use Ycs77\NewebPay\Enums\PeriodQueryStatus;
 use Ycs77\NewebPay\Enums\PeriodStatus;
 use Ycs77\NewebPay\Facades\NewebPay;
 use Ycs77\NewebPay\Options\Period\AlterOptions;
 use Ycs77\NewebPay\Options\Period\AlterStatusOptions;
+use Ycs77\NewebPay\Options\Period\QueryOptions;
 use Ycs77\NewebPay\Resources\Period;
 use Ycs77\NewebPay\Results\Period\AlterResult;
 use Ycs77\NewebPay\Results\Period\AlterStatusResult;
+use Ycs77\NewebPay\Results\Period\QueryResult;
 
 use function Pest\Laravel\partialMock;
 
@@ -39,6 +43,24 @@ beforeEach(function () {
             'PeriodTimes' => 10,
             'Extday' => '',
             'NotifyURL' => '-',
+        ],
+    ];
+
+    $this->queryResponse = [
+        'Status' => 'SUCCESS',
+        'Message' => '查詢成功',
+        'Result' => [
+            'MerchantID' => 'TestMerchantID1234',
+            'MerOrderNo' => 'Order001',
+            'PeriodNo' => '20200101000000001',
+            'PeriodAmt' => 1000,
+            'PeriodType' => 'M',
+            'PeriodPoint' => '05',
+            'CreateDate' => '2023-11-15',
+            'Status' => 1,
+            'TotalTimes' => '12',
+            'AlreadyTimes' => '3',
+            'NextAuthDate' => '2024-02-05',
         ],
     ];
 });
@@ -197,4 +219,51 @@ test('定期定額委託 → 模擬恢復委託', function () {
         ->and($result->isSuccess())->toBeTrue()
         ->and($result->orderNo())->toBe('Order001')
         ->and($result->periodStatus())->toBe(PeriodStatus::RESTART);
+});
+
+test('定期定額委託 → 成功查詢委託單', function () {
+    Http::fake([
+        'https://ccore.newebpay.com/MPG/period/query' => Http::response([
+            'Period' => 'encrypted_period_data',
+        ], 200),
+    ]);
+
+    $crypto = partialMock(Crypto::class);
+    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
+    $crypto->allows('decryptByAES')->andReturn($this->queryResponse);
+
+    $result = NewebPay::period()
+        ->query()
+        ->withOrder('Order001')
+        ->withPeriod('20200101000000001')
+        ->send();
+
+    Http::assertSent(fn (HttpClientRequest $request) => $request->url() === 'https://ccore.newebpay.com/MPG/period/query'
+        && $request['MerchantID_'] === 'TestMerchantID1234'
+        && $request['PostData_'] === 'encrypted_data'
+    );
+
+    expect($result)->toBeInstanceOf(QueryResult::class)
+        ->and($result->isSuccess())->toBeTrue()
+        ->and($result->orderNo())->toBe('Order001')
+        ->and($result->periodStatus())->toBe(PeriodQueryStatus::ACTIVE);
+});
+
+test('定期定額委託 → 模擬查詢委託單', function () {
+    NewebPay::fake([QueryResult::make(['Period' => $this->queryResponse])]);
+
+    $result = NewebPay::period()
+        ->query()
+        ->withOrder('Order001')
+        ->withPeriod('20200101000000001')
+        ->send();
+
+    NewebPay::assertSent(Period::class, 'query', function (QueryOptions $options) {
+        return $options->orderNo === 'Order001'
+            && $options->periodNo === '20200101000000001';
+    });
+
+    expect($result)->toBeInstanceOf(QueryResult::class)
+        ->and($result->isSuccess())->toBeTrue()
+        ->and($result->periodStatus())->toBe(PeriodQueryStatus::ACTIVE);
 });
