@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Period;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\PeriodStatus;
 use Ycs77\NewebPay\Results\BaseResult;
 
@@ -50,9 +51,15 @@ class AlterStatusResult extends BaseResult
     /**
      * 委託下一次授權日期
      */
-    public function newNextTime(): ?string
+    public function newNextTime(): ?Carbon
     {
-        return $this->result['NewNextTime'] ?? null;
+        $time = $this->result['NewNextTime'] ?? null;
+
+        if ($time === null || $time === '') {
+            return null;
+        }
+
+        return Carbon::createFromFormat('!Y-m-d', (string) $time);
     }
 
     /**

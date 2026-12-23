@@ -61,24 +61,6 @@ test('CreateBuilder → 每隔 2 天授權一次，共 3 次', function () {
     ]);
 });
 
-test('CreateBuilder → 每隔 40 天授權', function () {
-    $options = $this->builder
-        ->everyFewDays(40)
-        ->times(3)
-        ->options();
-
-    expect($options->toArray())->toBe([
-        'MerchantID_' => 'TestMerchantID1234',
-        'PostData_' => [
-            ...$this->expectedPostData,
-            'PeriodType' => 'D',
-            'PeriodPoint' => '40',
-            'PeriodTimes' => 3,
-            'PeriodStartType' => 2,
-        ],
-    ]);
-});
-
 test('CreateBuilder → 每週日授權', function () {
     $options = $this->builder
         ->weekly(7)

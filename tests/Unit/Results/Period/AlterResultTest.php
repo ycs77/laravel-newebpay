@@ -38,8 +38,38 @@ test('AlterResult → 解析修改委託金額', function () {
         ->and($result->periodType())->toBe(PeriodType::EVERY_FEW_DAYS)
         ->and($result->periodPoint())->toBe('3')
         ->and($result->newNextAmount())->toBe(1000)
-        ->and($result->newNextTime())->toBe('2020-02-04')
+        ->and($result->newNextTime())->toBeInstanceOf(Carbon::class)
+        ->and($result->newNextTime()->format('Y-m-d H:i:s'))->toBe('2020-02-04 00:00:00')
         ->and($result->periodTimes())->toBe(10)
         ->and($result->creditExpiredAt()->format('Y-m'))->toBe('2029-02')
         ->and($result->notifyUrl())->toBe('https://example.com/pay/period/notify');
+});
+
+test('AlterResult → 未變更欄位與未修改通知網址回傳 null', function () {
+    $data = [
+        'Period' => [
+            'Status' => 'SUCCESS',
+            'Message' => '定期定額委託單修改成功！',
+            'Result' => [
+                'MerOrderNo' => 'Order001',
+                'PeriodNo' => '20200101000000001',
+                'AlterAmt' => '15',
+                'PeriodType' => null,
+                'PeriodPoint' => null,
+                'NewNextAmt' => '15',
+                'NewNextTime' => '2023-12-05',
+                'PeriodTimes' => 12,
+                'Extday' => '',
+                'NotifyURL' => '-',
+            ],
+        ],
+    ];
+
+    $result = new AlterResult($data);
+
+    expect($result->periodAmount())->toBe(15)
+        ->and($result->periodType())->toBeNull()
+        ->and($result->periodPoint())->toBeNull()
+        ->and($result->creditExpiredAt())->toBeNull()
+        ->and($result->notifyUrl())->toBeNull();
 });

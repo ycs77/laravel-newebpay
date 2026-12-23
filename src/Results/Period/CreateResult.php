@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Period;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\PeriodType;
@@ -42,7 +43,7 @@ class CreateResult extends BaseResult
      */
     public function authTimes(): int
     {
-        return $this->result['AuthTimes'];
+        return (int) $this->result['AuthTimes'];
     }
 
     /**
@@ -58,7 +59,7 @@ class CreateResult extends BaseResult
      */
     public function periodAmount(): int
     {
-        return $this->result['PeriodAmt'];
+        return (int) $this->result['PeriodAmt'];
     }
 
     /**
@@ -74,9 +75,15 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function authTime(): string
+    public function authTime(): ?Carbon
     {
-        return $this->result['AuthTime'];
+        $authTime = $this->result['AuthTime'] ?? null;
+
+        if ($authTime === null || $authTime === '') {
+            return null;
+        }
+
+        return Carbon::createFromFormat('YmdHis', (string) $authTime);
     }
 
     /**
@@ -84,9 +91,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function tradeNo(): string
+    public function tradeNo(): ?string
     {
-        return $this->result['TradeNo'];
+        return $this->result['TradeNo'] ?? null;
     }
 
     /**
@@ -94,9 +101,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function cardNo(): string
+    public function cardNo(): ?string
     {
-        return $this->result['CardNo'];
+        return $this->result['CardNo'] ?? null;
     }
 
     /**
@@ -104,9 +111,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function authCode(): string
+    public function authCode(): ?string
     {
-        return $this->result['AuthCode'];
+        return $this->result['AuthCode'] ?? null;
     }
 
     /**
@@ -116,9 +123,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function respondCode(): string
+    public function respondCode(): ?string
     {
-        return $this->result['RespondCode'];
+        return isset($this->result['RespondCode']) ? (string) $this->result['RespondCode'] : null;
     }
 
     /**
@@ -136,9 +143,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function authBank(): AuthBank
+    public function authBank(): ?AuthBank
     {
-        return AuthBank::from($this->result['AuthBank']);
+        return isset($this->result['AuthBank']) ? AuthBank::tryFrom($this->result['AuthBank']) : null;
     }
 
     /**
@@ -146,9 +153,9 @@ class CreateResult extends BaseResult
      *
      * 交易模式為 **立即執行十元授權** 或 **立即執行委託金額授權** 時回傳的參數。
      */
-    public function paymentMethod(): CreditPaymentMethod
+    public function paymentMethod(): ?CreditPaymentMethod
     {
-        return CreditPaymentMethod::from($this->result['PaymentMethod']);
+        return isset($this->result['PaymentMethod']) ? CreditPaymentMethod::tryFrom($this->result['PaymentMethod']) : null;
     }
 
     /**

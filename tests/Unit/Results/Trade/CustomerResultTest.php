@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Tests\Unit\Results\Trade;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\LgsTradeType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\PaymentType;
@@ -42,6 +43,8 @@ function makeBarcodeCustomerResult(): CustomerResult
 }
 
 test('CustomerResult → 解析取號結果', function () {
+    Carbon::setTestNow('2025-01-01 15:30:45');
+
     $result = makeBarcodeCustomerResult();
 
     expect($result->merchantID())->toBe('TestMerchantID1234')
@@ -53,7 +56,7 @@ test('CustomerResult → 解析取號結果', function () {
         ->and($result->hasAtm())->toBeFalse()
         ->and($result->hasStoreCode())->toBeFalse()
         ->and($result->hasLgs())->toBeFalse()
-        ->and($result->expireDate()?->format('Y-m-d'))->toBe('2023-01-01')
+        ->and($result->expireDate()?->format('Y-m-d H:i:s'))->toBe('2023-01-01 00:00:00')
         ->and($result->expireTime()?->format('H:i:s'))->toBe('23:59:59');
 });
 

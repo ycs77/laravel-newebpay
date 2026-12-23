@@ -134,7 +134,7 @@ class QueryResult extends BaseResult implements CheckCodeVerifiable
         $fundTime = $this->result['FundTime'] ?? null;
 
         if ($fundTime && $fundTime !== '0000-00-00') {
-            return Carbon::createFromFormat('Y-m-d', $fundTime);
+            return Carbon::createFromFormat('!Y-m-d', $fundTime);
         }
 
         return null;

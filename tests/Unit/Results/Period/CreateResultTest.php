@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\CreditPaymentMethod;
 use Ycs77\NewebPay\Enums\PeriodType;
@@ -33,7 +34,14 @@ test('CreateResult → 解析委託結果（不含授權資料）', function () 
         ->and($result->authTimes())->toBe(6)
         ->and($result->dateArray())->toHaveCount(6)
         ->and($result->periodAmount())->toBe(1050)
-        ->and($result->periodNo())->toBe('20200101000000001');
+        ->and($result->periodNo())->toBe('20200101000000001')
+        ->and($result->authTime())->toBeNull()
+        ->and($result->tradeNo())->toBeNull()
+        ->and($result->cardNo())->toBeNull()
+        ->and($result->authCode())->toBeNull()
+        ->and($result->respondCode())->toBeNull()
+        ->and($result->authBank())->toBeNull()
+        ->and($result->paymentMethod())->toBeNull();
 });
 
 test('CreateResult → 解析委託結果（含授權資料）', function () {
@@ -49,7 +57,7 @@ test('CreateResult → 解析委託結果（含授權資料）', function () {
                 'DateArray' => '2020-01-03,2020-01-05,2020-01-07',
                 'PeriodAmt' => 1050,
                 'PeriodNo' => '20200101000000001',
-                'AuthTime' => '2020-01-01 00:00:00',
+                'AuthTime' => '20231115153213',
                 'TradeNo' => '20200101000000001',
                 'CardNo' => '400022xxxx1111',
                 'AuthCode' => '123456',
@@ -64,7 +72,8 @@ test('CreateResult → 解析委託結果（含授權資料）', function () {
 
     expect($result->isSuccess())->toBeTrue()
         ->and($result->periodType())->toBe(PeriodType::EVERY_FEW_DAYS)
-        ->and($result->authTime())->toBe('2020-01-01 00:00:00')
+        ->and($result->authTime())->toBeInstanceOf(Carbon::class)
+        ->and($result->authTime()->format('Y-m-d H:i:s'))->toBe('2023-11-15 15:32:13')
         ->and($result->tradeNo())->toBe('20200101000000001')
         ->and($result->cardNo())->toBe('400022xxxx1111')
         ->and($result->authCode())->toBe('123456')

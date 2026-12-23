@@ -43,49 +43,65 @@ class AlterResult extends BaseResult
     /**
      * 委託金額
      */
-    public function periodAmount(): int
+    public function periodAmount(): ?int
     {
-        return $this->result['AlterAmt'];
+        $amount = $this->result['AlterAmt'] ?? null;
+
+        return $amount === null || $amount === '' ? null : (int) $amount;
     }
 
     /**
      * 週期類別
      */
-    public function periodType(): PeriodType
+    public function periodType(): ?PeriodType
     {
-        return PeriodType::from($this->result['PeriodType']);
+        $type = $this->result['PeriodType'] ?? null;
+
+        return $type === null || $type === '' ? null : PeriodType::from($type);
     }
 
     /**
      * 交易週期授權時間
      */
-    public function periodPoint(): string
+    public function periodPoint(): ?string
     {
-        return $this->result['PeriodPoint'];
+        $point = $this->result['PeriodPoint'] ?? null;
+
+        return $point === null || $point === '' ? null : (string) $point;
     }
 
     /**
      * 委託下一次授權金額
      */
-    public function newNextAmount(): int
+    public function newNextAmount(): ?int
     {
-        return $this->result['NewNextAmt'];
+        $amount = $this->result['NewNextAmt'] ?? null;
+
+        return $amount === null || $amount === '' ? null : (int) $amount;
     }
 
     /**
      * 委託下一次授權日期
      */
-    public function newNextTime(): string
+    public function newNextTime(): ?Carbon
     {
-        return $this->result['NewNextTime'];
+        $time = $this->result['NewNextTime'] ?? null;
+
+        if ($time === null || $time === '') {
+            return null;
+        }
+
+        return Carbon::createFromFormat('!Y-m-d', (string) $time);
     }
 
     /**
      * 授權期數
      */
-    public function periodTimes(): int
+    public function periodTimes(): ?int
     {
-        return $this->result['PeriodTimes'];
+        $times = $this->result['PeriodTimes'] ?? null;
+
+        return $times === null || $times === '' ? null : (int) $times;
     }
 
     /**

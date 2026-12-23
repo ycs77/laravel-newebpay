@@ -91,7 +91,7 @@ class CustomerResult extends BaseResult
         $expireDate = $this->result['ExpireDate'] ?? null;
 
         if ($expireDate) {
-            return Carbon::createFromFormat('Y-m-d', $expireDate);
+            return Carbon::createFromFormat('!Y-m-d', $expireDate);
         }
 
         return null;

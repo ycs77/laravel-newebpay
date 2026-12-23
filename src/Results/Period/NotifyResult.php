@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Period;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Results\BaseResult;
 use Ycs77\NewebPay\Results\Concerns;
@@ -28,6 +29,24 @@ class NotifyResult extends BaseResult
     }
 
     /**
+     * 每期授權自訂單號（商店訂單編號_期數）
+     */
+    public function periodOrderNo(): string
+    {
+        return $this->result['OrderNo'];
+    }
+
+    /**
+     * 銀行回應碼
+     *
+     * 00 代表刷卡成功，其餘為刷卡失敗。
+     */
+    public function respondCode(): string
+    {
+        return (string) $this->result['RespondCode'];
+    }
+
+    /**
      * 藍新金流交易序號
      */
     public function tradeNo(): string
@@ -36,11 +55,11 @@ class NotifyResult extends BaseResult
     }
 
     /**
-     * 委託之本期授權時間 (Y-m-d h:i:s)
+     * 委託之本期授權時間
      */
-    public function authDate(): string
+    public function authDate(): Carbon
     {
-        return $this->result['AuthDate'];
+        return Carbon::createFromFormat('Y-m-d H:i:s', $this->result['AuthDate']);
     }
 
     /**
@@ -48,7 +67,7 @@ class NotifyResult extends BaseResult
      */
     public function totalTimes(): int
     {
-        return $this->result['TotalTimes'];
+        return (int) $this->result['TotalTimes'];
     }
 
     /**
@@ -56,7 +75,7 @@ class NotifyResult extends BaseResult
      */
     public function alreadyTimes(): int
     {
-        return $this->result['AlreadyTimes'];
+        return (int) $this->result['AlreadyTimes'];
     }
 
     /**
@@ -64,7 +83,7 @@ class NotifyResult extends BaseResult
      */
     public function authAmount(): int
     {
-        return $this->result['AuthAmt'];
+        return (int) $this->result['AuthAmt'];
     }
 
     /**
@@ -86,19 +105,19 @@ class NotifyResult extends BaseResult
     /**
      * 收單金融機構
      */
-    public function authBank(): AuthBank
+    public function authBank(): ?AuthBank
     {
-        return AuthBank::from($this->result['AuthBank']);
+        return isset($this->result['AuthBank']) ? AuthBank::tryFrom($this->result['AuthBank']) : null;
     }
 
     /**
-     * 下期委託授權日期 (Y-m-d)
+     * 下期委託授權日期
      *
      * 授權當期若為最後一期，則回覆該期日期
      */
-    public function nextAuthDate(): string
+    public function nextAuthDate(): Carbon
     {
-        return $this->result['NextAuthDate'];
+        return Carbon::createFromFormat('!Y-m-d', $this->result['NextAuthDate']);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Tests\Unit\Results\Trade;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Enums\BNPLCaptureStatus;
 use Ycs77\NewebPay\Enums\BNPLRefundStatus;
@@ -35,7 +36,7 @@ function makeCreditQueryResult(): QueryResult
         'CreateTime' => '2023-01-01 00:00:00',
         'PayTime' => '2023-01-01 00:00:00',
         'CheckCode' => '123456789',
-        'FundTime' => '2023-01-01',
+        'FundTime' => '2023-01-03',
         'RespondCode' => '00',
         'Auth' => '222111',
         'ECI' => '',
@@ -69,6 +70,8 @@ function makeWalletQueryResult(PaymentType $type, array $fields): QueryResult
 }
 
 test('QueryResult → 解析付款查詢', function () {
+    Carbon::setTestNow('2025-01-01 15:30:45');
+
     $result = makeCreditQueryResult();
 
     expect($result->status())->toBe('SUCCESS')
@@ -82,7 +85,8 @@ test('QueryResult → 解析付款查詢', function () {
         ->and($result->paymentType())->toBe(PaymentType::CREDIT)
         ->and($result->hasCredit())->toBeTrue()
         ->and($result->createTime()->format('Y-m-d H:i:s'))->toBe('2023-01-01 00:00:00')
-        ->and($result->payTime()?->format('Y-m-d H:i:s'))->toBe('2023-01-01 00:00:00');
+        ->and($result->payTime()?->format('Y-m-d H:i:s'))->toBe('2023-01-01 00:00:00')
+        ->and($result->fundTime()?->format('Y-m-d H:i:s'))->toBe('2023-01-03 00:00:00');
 });
 
 test('QueryResult → 解析信用卡付款查詢', function () {

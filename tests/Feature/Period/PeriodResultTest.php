@@ -42,8 +42,10 @@ test('定期定額委託 → 解析委託通知回傳資料', function () {
         'Status' => 'SUCCESS',
         'Message' => '授權成功',
         'Result' => [
+            'RespondCode' => '00',
             'MerchantID' => 'TestMerchantID1234',
             'MerchantOrderNo' => 'Order001',
+            'OrderNo' => 'Order001_1',
             'TradeNo' => '20200101000000001',
             'AuthDate' => '2020-01-01 00:00:00',
             'TotalTimes' => 6,
@@ -64,6 +66,8 @@ test('定期定額委託 → 解析委託通知回傳資料', function () {
         ->and($result->isSuccess())->toBeTrue()
         ->and($result->merchantID())->toBe('TestMerchantID1234')
         ->and($result->orderNo())->toBe('Order001')
+        ->and($result->periodOrderNo())->toBe('Order001_1')
+        ->and($result->respondCode())->toBe('00')
         ->and($result->authAmount())->toBe(1050)
         ->and($result->periodNo())->toBe('20200101000000001');
 });
