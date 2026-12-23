@@ -972,7 +972,7 @@ $result->amount()       // 交易金額：120
 $result->tradeNo()      // 藍新金流交易序號：'23061500000000000'
 $result->orderNo()      // 商店訂單編號：'1686763446'
 $result->paymentType()  // 付款方式：PaymentType::BARCODE
-$result->expireDate()   // 繳費截止日期：Carbon 實例
+$result->expireDate()   // 繳費截止日期：Carbon（時間固定為 00:00:00，截止時間另見 expireTime()）
 $result->expireTime()   // 繳費截止時間：Carbon 實例
 ```
 
@@ -1040,6 +1040,7 @@ $result->orderNo()      // 商店訂單編號：'Order001'
 $result->tradeNo()      // 藍新金流交易序號：'23061500000000000'
 $result->amount()       // 交易金額：1050
 $result->paymentType()  // 付款方式：PaymentType::CREDIT
+$result->fundTime()     // 預計撥款日：Carbon|null（時間固定為 00:00:00）
 ```
 
 查詢組合型商店：
@@ -1402,6 +1403,17 @@ NewebPay::period()
     ->submit();
 ```
 
+若商店已向藍新申請啟用 CAU（信用卡自動更新）服務，可設定為無限期授權：
+
+```php
+NewebPay::period()
+    ->create()
+    ...
+    ->monthly(4)
+    ->unlimitedTimes()
+    ->submit();
+```
+
 ### 授權起始方式
 
 設定立即執行十元授權，以驗證信用卡：
@@ -1434,13 +1446,15 @@ NewebPay::period()
     ->submit();
 ```
 
-當選擇不授權時，需要設定首期授權日：
+當使用固定天期制（`everyFewDays()`）且選擇不授權（`startWithoutAuth()`）時，可指定首期授權日：
 
 ```php
 NewebPay::period()
     ->create()
     ...
-    ->firstChargeAt(2023, 3, 1)
+    ->everyFewDays(40)
+    ->startWithoutAuth()
+    ->firstChargeAt(2027, 3, 1)
     ->submit();
 ```
 
@@ -1450,34 +1464,35 @@ NewebPay::period()
 
 ```php
 use Illuminate\Http\Request;
+use Ycs77\NewebPay\Exceptions\NewebPayException;
 use Ycs77\NewebPay\Facades\NewebPay;
 
 Route::post('/pay/period/callback', function (Request $request) {
-    $result = NewebPay::periodResult($request);
-
-    if ($result->isFail()) {
-        return redirect()->to('/pay')->with('error', $result->message());
+    try {
+        $result = NewebPay::periodResult($request);
+    } catch (NewebPayException $e) {
+        return redirect()->to('/pay')->with('error', $e->getApiMessage());
     }
 
-    $result->merchantID()              // 藍新金流商店代號：'TestMerchantID1234'
-    $result->orderNo()                 // 商店訂單編號：'Order001'
-    $result->tradeNo()                 // 藍新金流交易序號：'23061500000000000'
-    $result->periodNo()                // 委託單號：'20200101000000001'
-    $result->periodAmount()            // 委託金額：1050
-    $result->periodType()              // 委託週期：PeriodType::EVERY_FEW_DAYS（固定天期制）
-    $result->authTimes()               // 委託總授權期數：3
-    $result->authTime()                // 每期授權時間：10
-    $result->dateArray()               // 委託所有授權日期排程：['2020-01-01', '2020-01-11', '2020-01-21']
-    $result->cardNo()                  // 卡號前六與後四碼：'400000******1111'
-    $result->authCode()                // 授權碼：'123456'
-    $result->respondCode()             // 銀行回應碼：'00'
-    $result->escrowBank()              // 款項保管銀行：'HNCB'
-    $result->authBank()                // 收單金融機構：AuthBank::CTBC
-    $result->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
-    $result->paymentMethod()           // 交易類別：CreditPaymentMethod::CREDIT
-    $result->paymentMethod()->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
+    $result->merchantID()               // 藍新金流商店代號：'TestMerchantID1234'
+    $result->orderNo()                  // 商店訂單編號：'Order001'
+    $result->tradeNo()                  // 藍新金流交易序號：'23061500000000000'（不授權模式為 null）
+    $result->periodNo()                 // 委託單號：'20200101000000001'
+    $result->periodAmount()             // 委託金額：1050
+    $result->periodType()               // 委託週期：PeriodType::EVERY_FEW_DAYS（固定天期制）
+    $result->authTimes()                // 委託總授權期數：3
+    $result->authTime()                 // 首次授權時間：Carbon|null（不授權模式為 null）
+    $result->dateArray()                // 委託所有授權日期排程：['2020-01-01', '2020-01-11', '2020-01-21']
+    $result->cardNo()                   // 卡號前六與後四碼：'400000******1111'（不授權模式為 null）
+    $result->authCode()                 // 授權碼：'123456'（不授權模式為 null）
+    $result->respondCode()              // 銀行回應碼：'00'（不授權模式為 null）
+    $result->escrowBank()               // 款項保管銀行：'HNCB'
+    $result->authBank()                 // 收單金融機構：AuthBank::CTBC（不授權模式或未知代碼為 null）
+    $result->authBank()?->label()       // 收單金融機構中文名稱：'中國信託銀行'
+    $result->paymentMethod()            // 交易類別：CreditPaymentMethod::CREDIT（不授權模式為 null）
+    $result->paymentMethod()?->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
 
-    return redirect()->to('/pay')->with('success', '付款成功');
+    return redirect()->to('/pay')->with('success', '委託建立成功');
 });
 ```
 
@@ -1486,30 +1501,36 @@ Route::post('/pay/period/callback', function (Request $request) {
 ```php
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Ycs77\NewebPay\Exceptions\NewebPayException;
 use Ycs77\NewebPay\Facades\NewebPay;
 
 Route::post('/pay/period/notify', function (Request $request) {
-    $result = NewebPay::periodNotify($request);
-
-    if ($result->isFail()) {
-        Log::error('藍新金流 定期定額 定期交易錯誤', $result->toArray());
+    try {
+        $result = NewebPay::periodNotify($request);
+    } catch (NewebPayException $e) {
+        Log::error('藍新金流 定期定額 定期交易錯誤', [
+            'status' => $e->getApiStatus(),
+            'message' => $e->getApiMessage(),
+        ]);
 
         return;
     }
 
-    $result->merchantID()         // 藍新金流商店代號：'TestMerchantID1234'
-    $result->orderNo()            // 商店訂單編號：'Order001'
-    $result->tradeNo()            // 藍新金流交易序號：'23061500000000000'
-    $result->periodNo()           // 委託單號：'20200101000000001'
-    $result->authAmount()         // 委託單本期授權金額：300
-    $result->authDate()           // 委託之本期授權時間：'2020-01-01'
-    $result->totalTimes()         // 委託之總授權期數：3
-    $result->alreadyTimes()       // 委託之已授權期數，包含授權失敗期數：1
-    $result->authCode()           // 授權碼：'123456'
-    $result->escrowBank()         // 款項保管銀行：'HNCB'
-    $result->authBank()           // 收單金融機構：AuthBank::CTBC
-    $result->authBank()->label()  // 收單金融機構中文名稱：'中國信託銀行'
-    $result->nextAuthDate()       // 下期委託授權日期：'2020-01-11'
+    $result->merchantID()          // 藍新金流商店代號：'TestMerchantID1234'
+    $result->orderNo()             // 商店訂單編號：'Order001'
+    $result->periodOrderNo()       // 每期授權自訂單號：'Order001_2'
+    $result->respondCode()         // 銀行回應碼：'00'
+    $result->tradeNo()             // 藍新金流交易序號：'23061500000000000'
+    $result->periodNo()            // 委託單號：'20200101000000001'
+    $result->authAmount()          // 委託單本期授權金額：300
+    $result->authDate()            // 委託之本期授權時間：Carbon（例如 2020-01-11 00:00:00）
+    $result->totalTimes()          // 委託之總授權期數：3
+    $result->alreadyTimes()        // 委託之已授權期數，包含授權失敗期數：2
+    $result->authCode()            // 授權碼：'123456'
+    $result->escrowBank()          // 款項保管銀行：'HNCB'
+    $result->authBank()            // 收單金融機構：AuthBank::CTBC
+    $result->authBank()?->label()  // 收單金融機構中文名稱：'中國信託銀行'
+    $result->nextAuthDate()        // 下期委託授權日期：Carbon（例如 2020-01-21）
 
     // 委託授權成功，處理訂單邏輯...
 });
@@ -1569,11 +1590,11 @@ $result = NewebPay::period()
 
 > [!IMPORTANT]
 >
-> 委託狀態設定成暫停之後可以改成啟用，但終止委託後就無法再次啟用了。暫停後再次啟用的委託將於最近一期開始授權，總期數不變，扣款時間將向後展延至期數滿期。
+> 委託狀態設定成暫停之後可以改成啟用，但終止委託後就無法再次啟用了。暫停後再次啟用的委託將於最近一期開始授權，總期數不變，扣款時間將向後展延至期數滿期。若建立委託時有指定首期授權日，於首期授權日當天結束前只能執行終止，隔日起才能暫停、啟用或修改委託內容。
 
 ### 修改委託內容
 
-修改委託內容需要傳入訂單編號、委託單號，和設定要修改成的委託觸發週期和授權次數：
+修改委託內容需要傳入訂單編號、委託單號，並只設定要異動的欄位：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;
@@ -1584,12 +1605,54 @@ $result = NewebPay::period()
     ->withPeriod('20200101000000001')  // 委託單號
     ->withAmount(1000)                 // 新的委託金額
     ->everyFewDays(3)                  // 新的授權週期
-    ->times(10)                        // 新的授權次數
+    ->times(10)                        // 新的授權總期數
     ->send();
 
 $result->orderNo()       // 商店訂單編號：'Order001'
 $result->periodNo()      // 委託單號：'20200101000000001'
 $result->periodAmount()  // 新的委託金額：1000
+```
+
+也可修改信用卡到期年月（須同時指定修改後的總期數 `times()`）或每期通知網址：
+
+```php
+$result = NewebPay::period()
+    ->alter()
+    ->withOrder('Order001')
+    ->withPeriod('20200101000000001')
+    ->creditExpiredAt(2029, 8)               // 新的信用卡到期日（2029 年 8 月）
+    ->times(12)                              // 修改後的授權總期數
+    ->withNotifyUrl('/pay/period/notify')    // 新的每期通知網址
+    ->send();
+
+$result->creditExpiredAt()  // Carbon|null（例如 2029-08）
+$result->notifyUrl()        // 新的每期通知網址（未修改時為 null）
+```
+
+### 查詢委託單
+
+查詢委託單目前狀態與授權進度：
+
+```php
+use Ycs77\NewebPay\Facades\NewebPay;
+
+$result = NewebPay::period()
+    ->query()
+    ->withOrder('Order001')            // 訂單編號
+    ->withPeriod('20200101000000001')  // 委託單號
+    ->send();
+
+$result->orderNo()                // 商店訂單編號：'Order001'
+$result->periodNo()               // 委託單號：'20200101000000001'
+$result->periodAmount()           // 每期金額：1000
+$result->periodType()             // 週期類別：PeriodType::MONTHLY
+$result->periodPoint()            // 交易週期授權時間：'05'
+$result->createDate()             // 委託建立日期：Carbon（例如 2023-11-15）
+$result->periodStatus()           // 委託狀態：PeriodQueryStatus::ACTIVE
+$result->periodStatus()->label()  // 委託狀態中文名稱：'扣款中'
+$result->totalTimes()             // 總授權期數：12
+$result->alreadyTimes()           // 已授權期數（含失敗期數）：3
+$result->nextAuthDate()           // 下次授權日期：Carbon（例如 2024-02-05）
 ```
 
 ## 錯誤處理
@@ -1766,7 +1829,7 @@ dd($result->toArray()); // 查看回應資料
 當前參考文件版本：
 
 - 線上交易─幕前支付技術串接手冊 NDNF-1.2.5 (2026/09/01)
-- 信用卡定期定額串接技術手冊 NDNP-1.0.1 (2023/08/17)
+- 信用卡定期定額串接技術手冊 NDNP-1.0.8 (2026/08/19)
 
 ## 相關專案
 

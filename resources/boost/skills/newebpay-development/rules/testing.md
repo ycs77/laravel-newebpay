@@ -45,6 +45,7 @@ NewebPay::assertSent(PaymentQuery::class, 'query', function (QueryOptions $optio
 | 電子錢包退款 | `EWallet::class` | `'refund'` | `EWallet\RefundResult` |
 | BNPL 請款 | `BNPL::class` | `'capture'` | `BNPL\CaptureResult` |
 | BNPL 取消交易／退款 | `BNPL::class` | `'refund'` | `BNPL\RefundResult` |
+| 查詢定期定額委託 | `Period::class` | `'query'` | `Period\QueryResult` |
 | 修改定期定額狀態 | `Period::class` | `'alterStatus'` | `Period\AlterStatusResult` |
 | 修改定期定額內容 | `Period::class` | `'alter'` | `Period\AlterResult` |
 

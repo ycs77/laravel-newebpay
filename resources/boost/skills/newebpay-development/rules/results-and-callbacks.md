@@ -34,15 +34,20 @@
 
 - `PaymentResult`：`hasCredit()` -> `credit()`、`hasAtm()` -> `atm()`、`hasStoreCode()` -> `storeCode()`、`hasStoreBarcode()` -> `storeBarcode()`、`hasLgs()` -> `lgs()`、`hasEzPay()` -> `ezPay()`、`hasEsunWallet()` -> `esunWallet()`、`hasTaiwanPay()` -> `taiwanPay()`、`hasBitoPay()` -> `bitoPay()`、`hasBNPL()` -> `BNPL()`。
   - `CreditResult` 包含 `cardBank()`（`?string`，發卡行）、`authBank()`（`AuthBank`）、`paymentMethod()`（`CreditPaymentMethod`）及分期／紅利／DCC 欄位。
-- `CustomerResult`：`expireDate()`（`?Carbon`，`Y-m-d`）、`expireTime()`（`?Carbon`，`His`），搭配 `hasAtm()`、`hasStoreCode()`、`hasStoreBarcode()`、`hasLgs()`。
+- `CustomerResult`：`expireDate()` 只表示繳費截止日期（`?Carbon`，時間固定為 `00:00:00`），實際截止時間另讀 `expireTime()`（`?Carbon`，`His`），搭配 `hasAtm()`、`hasStoreCode()`、`hasStoreBarcode()`、`hasLgs()`。
 - `QueryResult`：
   - `isSuccess()` 代表**查詢 API 請求成功**，不代表該筆交易已付款；請以 `tradeStatus()`（`TradeStatus` Enum，例如 `$result->tradeStatus() === TradeStatus::PAID`）判斷實際付款狀態。
-  - 常用欄位：`createTime()`、`payTime()`、`fundTime()`，搭配：
+  - 常用欄位：`createTime()`、`payTime()`、`fundTime()`（預計撥款日，`?Carbon`，時間固定為 `00:00:00`），搭配：
   - `hasCredit()` -> `credit()`
   - `hasPaymentStatus()` -> `paymentStatus()`：`expireDate()` 以 `Y-m-d H:i:s` 解析為 `Carbon`；另含智慧 ATM 2.0 的 `sourceBankId()`、`sourceAccountNo()`。
   - `hasLgs()` -> `lgs()`
   - `hasDigitalWallet()` -> `digitalWallet()`：涵蓋 `LINEPAY`、`ESUNWALLET`、`TAIWANPAY`、`TWQR`、`EZPALIPAY`、`EZPWECHAT`。`backBalance()` 回傳 `?int`（LINE Pay 不支援，回傳 `null`）；`paymentMethod()` 已將藍新查詢回傳的 `EZALIPAY`／`EZWECHAT` 映射為 `PaymentType::EZPALIPAY`／`EZPWECHAT`。
   - `hasBNPL()` -> `BNPL()`：請退款狀態使用 `BNPLCaptureStatus` 與 `BNPLRefundStatus`。
+- 定期定額 Result（日期與時間 getter 皆回傳 `Carbon` / `?Carbon`）：
+  - `Period\CreateResult`（`periodResult()`）：不授權模式（模式 3）建立時不會回傳刷卡欄位，`authTime()`、`tradeNo()`、`cardNo()`、`authCode()`、`respondCode()`、`authBank()`、`paymentMethod()` 皆為可空。
+  - `Period\NotifyResult`（`periodNotify()`）：`orderNo()` 讀原始商店訂單編號（`MerchantOrderNo`），`periodOrderNo()` 讀每期自訂單號（`OrderNo`，如 `Order001_2`），`respondCode()` 讀銀行回應碼（`'00'` 代表成功）；`authBank()` 為可空。
+  - `Period\QueryResult`（`period()->query()->send()`）：`isSuccess()` 僅代表**查詢 API 請求成功**，請以 `periodStatus()`（`PeriodQueryStatus` Enum：`PENDING`、`ACTIVE`、`FAILED`、`TERMINATED`、`EXPIRED`、`SUSPENDED`）判斷委託單狀態。
+  - `Period\AlterResult`（`period()->alter()->send()`）：未異動欄位可為 `null`；`notifyUrl()` 在藍新回傳 `"-"` 時轉為 `null`。
 
 ### Enum 取值規則
 
@@ -52,7 +57,7 @@ Enum getter 以 `->value` 取得原始代碼，以 `->label()` 取得繁體中�
 
 | 例外類別 | 觸發時機 | 常用方法 |
 | --- | --- | --- |
-| `NewebPayException` | 後端 HTTP API 回傳非成功狀態 | `getApiStatus()`、`getApiMessage()`、`context()` |
+| `NewebPayException` | 後端 HTTP API、或 `periodResult()`／`periodNotify()` 回傳非成功狀態 | `getApiStatus()`、`getApiMessage()`、`context()` |
 | `DecryptException` | `TradeSha`／`HashData` 驗證失敗、輸入型別異常或 AES 解密失敗 | 標準例外訊息 |
 | `InvalidCheckCodeException` | 查詢或信用卡 API 回應的 `CheckCode` 驗證失敗 | 標準例外訊息 |
 
