@@ -103,6 +103,22 @@ class AlterResult extends BaseResult
     }
 
     /**
+     * 每期授權結果通知網址
+     *
+     * 回傳值為 "-" 時表示此次未修改，回傳 null。
+     */
+    public function notifyUrl(): ?string
+    {
+        $url = $this->result['NotifyURL'] ?? null;
+
+        if (in_array($url, [null, '', '-'], true)) {
+            return null;
+        }
+
+        return (string) $url;
+    }
+
+    /**
      * Transform the result data.
      */
     protected function transformResult(array $data): array

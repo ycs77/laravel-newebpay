@@ -5,24 +5,28 @@ use Ycs77\NewebPay\Builders\Period\AlterBuilder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Factory;
+use Ycs77\NewebPay\Url\PrependAppUrl;
 
 beforeEach(function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $config = [
+    $this->config = [
         'merchant_id' => 'TestMerchantID1234',
         'hash_key' => 'TestHashKey123456789',
         'hash_iv' => '17ef14e533ed1c18',
     ];
 
-    $this->builder = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $config))
+    $this->prependAppUrl = mock(PrependAppUrl::class);
+    $this->prependAppUrl->allows('handle')->andReturnUsing(fn (string $url) => 'https://example.com'.$url);
+
+    $this->builder = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
         ->withOrder('Order001')
         ->withPeriod('20200101000000001')
         ->withAmount(1000);
 
     $this->expectedPostData = [
         'RespondType' => 'JSON',
-        'Version' => '1.1',
+        'Version' => '1.2',
         'TimeStamp' => Carbon::now()->timestamp,
         'MerOrderNo' => 'Order001',
         'PeriodNo' => '20200101000000001',
@@ -94,6 +98,26 @@ test('AlterBuilder → 改為每年 6 月 15 日授權', function () {
             'PeriodType' => 'Y',
             'PeriodPoint' => '0615',
             'PeriodTimes' => 3,
+        ],
+    ]);
+});
+
+test('AlterBuilder → 只修改通知網址時不送出 AlterAmt', function () {
+    $options = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
+        ->withOrder('Order001')
+        ->withPeriod('20200101000000001')
+        ->withNotifyUrl('/pay/period/notify')
+        ->options();
+
+    expect($options->toArray())->toBe([
+        'MerchantID_' => 'TestMerchantID1234',
+        'PostData_' => [
+            'RespondType' => 'JSON',
+            'Version' => '1.2',
+            'TimeStamp' => Carbon::now()->timestamp,
+            'MerOrderNo' => 'Order001',
+            'PeriodNo' => '20200101000000001',
+            'NotifyURL' => 'https://example.com/pay/period/notify',
         ],
     ]);
 });

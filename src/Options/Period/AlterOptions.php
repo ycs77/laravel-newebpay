@@ -14,7 +14,7 @@ final class AlterOptions extends Options
 
     public string $periodNo = '';
 
-    public int $alterAmt = 0;
+    public ?int $alterAmt = null;
 
     public ?PeriodType $periodType = null;
 
@@ -24,13 +24,15 @@ final class AlterOptions extends Options
 
     public ?string $extday = null;
 
+    public ?string $notifyURL = null;
+
     public function toArray()
     {
         return [
             'MerchantID_' => $this->merchantId,
             'PostData_' => array_filter([
                 'RespondType' => 'JSON',
-                'Version' => '1.1',
+                'Version' => '1.2',
                 'TimeStamp' => Carbon::now()->timestamp,
                 'MerOrderNo' => $this->orderNo,
                 'PeriodNo' => $this->periodNo,
@@ -39,6 +41,7 @@ final class AlterOptions extends Options
                 'PeriodPoint' => $this->periodPoint,
                 'PeriodTimes' => $this->periodTimes,
                 'Extday' => $this->extday,
+                'NotifyURL' => $this->notifyURL,
             ], fn ($value) => ! is_null($value)),
         ];
     }

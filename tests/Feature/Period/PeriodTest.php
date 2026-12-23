@@ -38,6 +38,7 @@ beforeEach(function () {
             'NewNextTime' => '2020-02-04',
             'PeriodTimes' => 10,
             'Extday' => '',
+            'NotifyURL' => '-',
         ],
     ];
 });

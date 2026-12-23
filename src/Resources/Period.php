@@ -42,7 +42,7 @@ final class Period
     public function alter(): AlterBuilder
     {
         return new AlterBuilder(
-            $this->factory, $this->crypto, $this->httpTransporter, $this->factory->config()
+            $this->factory, $this->crypto, $this->httpTransporter, $this->prependAppUrl, $this->factory->config()
         );
     }
 }

@@ -4,17 +4,31 @@ namespace Ycs77\NewebPay\Builders\Period;
 
 use Ycs77\NewebPay\Attributes\Resource;
 use Ycs77\NewebPay\Builders\Builder;
+use Ycs77\NewebPay\Contracts\HttpTransporter;
+use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\PeriodType;
 use Ycs77\NewebPay\Exceptions\NewebPayException;
+use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Options\Period\AlterOptions;
 use Ycs77\NewebPay\Resources\Period as PeriodResource;
 use Ycs77\NewebPay\Results\Period\AlterResult;
 use Ycs77\NewebPay\Results\Result;
+use Ycs77\NewebPay\Url\PrependAppUrl;
 
 #[Resource(PeriodResource::class, 'alter')]
 final class AlterBuilder extends Builder
 {
     private AlterOptions $options;
+
+    public function __construct(
+        Factory $factory,
+        Crypto $crypto,
+        HttpTransporter $httpTransporter,
+        private readonly PrependAppUrl $prependAppUrl,
+        array $config
+    ) {
+        parent::__construct($factory, $crypto, $httpTransporter, $config);
+    }
 
     protected function boot(): void
     {
@@ -132,6 +146,20 @@ final class AlterBuilder extends Builder
     {
         $this->options->extday = str_pad((string) $month, 2, '0', STR_PAD_LEFT)
             .str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+
+        return $this;
+    }
+
+    /**
+     * 每期授權結果通知網址
+     */
+    public function withNotifyUrl(string $url): self
+    {
+        $url = trim($url);
+
+        $this->options->notifyURL = $url === ''
+            ? null
+            : $this->prependAppUrl->handle($url);
 
         return $this;
     }
