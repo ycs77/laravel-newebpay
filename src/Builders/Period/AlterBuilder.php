@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Builders\Period;
 
+use InvalidArgumentException;
 use Ycs77\NewebPay\Attributes\Resource;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Contracts\HttpTransporter;
@@ -140,12 +141,23 @@ final class AlterBuilder extends Builder
     }
 
     /**
-     * 調整信用卡到期日
+     * 調整信用卡到期日（年月）
+     *
+     * @param  int  $year  四位數西元年（例如 2029）
+     * @param  int  $month  月份（1~12）
      */
-    public function creditExpiredAt(int $month, int $day): self
+    public function creditExpiredAt(int $year, int $month): self
     {
-        $this->options->extday = str_pad((string) $month, 2, '0', STR_PAD_LEFT)
-            .str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+        if ($year < 1000 || $year > 9999) {
+            throw new InvalidArgumentException('信用卡到期年份必須為四位數西元年。');
+        }
+
+        if ($month < 1 || $month > 12) {
+            throw new InvalidArgumentException('信用卡到期月份必須介於 1 到 12 之間。');
+        }
+
+        $this->options->extday = substr((string) $year, -2)
+            .str_pad((string) $month, 2, '0', STR_PAD_LEFT);
 
         return $this;
     }

@@ -91,15 +91,21 @@ class AlterResult extends BaseResult
     /**
      * 信用卡到期日
      *
-     * 格式為月年
+     * 格式為年月
      */
-    public function creditExpiredAt(): Carbon
+    public function creditExpiredAt(): ?Carbon
     {
-        $date = $this->result['Extday'];
-        $year = '20'.substr((string) $date, 0, 2);
-        $month = substr((string) $date, 2, 2);
+        $date = $this->result['Extday'] ?? null;
 
-        return Carbon::createFromFormat('Y-m', $year.'-'.$month);
+        if ($date === null || $date === '') {
+            return null;
+        }
+
+        $date = (string) $date;
+        $year = '20'.substr($date, 0, 2);
+        $month = substr($date, 2, 2);
+
+        return Carbon::createFromFormat('!Y-m', $year.'-'.$month);
     }
 
     /**

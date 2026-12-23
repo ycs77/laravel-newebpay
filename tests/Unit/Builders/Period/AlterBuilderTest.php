@@ -121,3 +121,30 @@ test('AlterBuilder → 只修改通知網址時不送出 AlterAmt', function () 
         ],
     ]);
 });
+
+test('AlterBuilder → 修改信用卡到期年月與總期數', function () {
+    $options = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
+        ->withOrder('Order001')
+        ->withPeriod('20200101000000001')
+        ->creditExpiredAt(2029, 8)
+        ->times(12)
+        ->options();
+
+    expect($options->toArray()['PostData_'])->toBe([
+        'RespondType' => 'JSON',
+        'Version' => '1.2',
+        'TimeStamp' => Carbon::now()->timestamp,
+        'MerOrderNo' => 'Order001',
+        'PeriodNo' => '20200101000000001',
+        'PeriodTimes' => 12,
+        'Extday' => '2908',
+    ]);
+});
+
+test('AlterBuilder → 拒絕無效的信用卡到期年月', function (int $year, int $month) {
+    $this->builder->creditExpiredAt($year, $month);
+})->with([
+    '兩位數年份' => [29, 8],
+    '月份小於 1' => [2029, 0],
+    '月份大於 12' => [2029, 13],
+])->throws(InvalidArgumentException::class);
