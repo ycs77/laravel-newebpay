@@ -235,23 +235,16 @@ test('CreateBuilder → 付款頁可切換為英文', function () {
     ]);
 });
 
-test('CreateBuilder → 啟用銀聯卡', function () {
+test('CreateBuilder → 無限期授權', function () {
     $options = $this->builder
-        ->everyFewDays(2)
-        ->times(3)
-        ->enableUnionPay()
+        ->monthly(5)
+        ->unlimitedTimes()
         ->options();
 
-    expect($options->toArray())->toBe([
-        'MerchantID_' => 'TestMerchantID1234',
-        'PostData_' => [
-            ...$this->expectedPostData,
-            'PeriodType' => 'D',
-            'PeriodPoint' => '2',
-            'PeriodTimes' => 3,
-            'PeriodStartType' => 2,
-            'UNIONPAY' => 1,
-        ],
+    expect($options->toArray()['PostData_'])->toMatchArray([
+        'PeriodType' => 'M',
+        'PeriodPoint' => '05',
+        'PeriodTimes' => 'NE',
     ]);
 });
 

@@ -24,7 +24,7 @@ final class CreateOptions extends Options
 
     public ?string $periodPoint = null;
 
-    public int $periodTimes = 0;
+    public int|string|null $periodTimes = null;
 
     public PeriodStartType $periodStartType = PeriodStartType::AUTHORIZE_NOW;
 
@@ -43,8 +43,6 @@ final class CreateOptions extends Options
     public bool $orderInfo = true;
 
     public ?LangType $lang = null;
-
-    public bool $unionPay = false;
 
     public ?string $periodMemo = null;
 
@@ -65,7 +63,7 @@ final class CreateOptions extends Options
                 'PayerEmail' => $this->email,
                 'PeriodType' => $this->periodType?->value,
                 'PeriodPoint' => $this->periodPoint,
-                'PeriodTimes' => $this->periodTimes ?: null,
+                'PeriodTimes' => $this->periodTimes,
                 'PeriodStartType' => $this->periodStartType->value,
                 'PeriodFirstdate' => $this->periodFirstdate,
                 'ReturnURL' => $this->returnURL,
@@ -74,7 +72,6 @@ final class CreateOptions extends Options
                 'EmailModify' => $this->emailModify === false ? 0 : null,
                 'PaymentInfo' => $this->paymentInfo ? null : 'N',
                 'OrderInfo' => $this->orderInfo ? null : 'N',
-                'UNIONPAY' => $this->unionPay ? 1 : null,
                 'PeriodMemo' => $this->periodMemo,
             ], fn ($value) => ! is_null($value)),
         ];

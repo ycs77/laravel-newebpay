@@ -153,6 +153,18 @@ final class CreateBuilder extends Builder
     }
 
     /**
+     * 無限期授權
+     *
+     * 需向藍新申請啟用 CAU 服務。
+     */
+    public function unlimitedTimes(): self
+    {
+        $this->options->periodTimes = 'NE';
+
+        return $this;
+    }
+
+    /**
      * 交易模式
      */
     public function startWith(PeriodStartType $startType): self
@@ -264,16 +276,6 @@ final class CreateBuilder extends Builder
     public function disableOrderInfo(): self
     {
         $this->options->orderInfo = false;
-
-        return $this;
-    }
-
-    /**
-     * 啟用銀聯卡支付
-     */
-    public function enableUnionPay(): self
-    {
-        $this->options->unionPay = true;
 
         return $this;
     }
