@@ -107,7 +107,7 @@ class CustomerResult extends BaseResult
         $expireTime = $this->result['ExpireTime'] ?? null;
 
         if ($expireTime) {
-            return Carbon::createFromFormat('His', $expireTime);
+            return Carbon::createFromFormat(str_contains($expireTime, ':') ? 'H:i:s' : 'His', $expireTime);
         }
 
         return null;

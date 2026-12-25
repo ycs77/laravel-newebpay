@@ -40,6 +40,9 @@ enum AuthBank: string
     /** 永豐銀行 */
     case SINOPAC = 'SinoPac';
 
+    /** 凱基銀行 */
+    case KGI = 'KGI';
+
     /** LINE Pay */
     case LINEPAY = 'Linepay';
 
@@ -61,6 +64,7 @@ enum AuthBank: string
             self::FIRST_BANK => '第一銀行',
             self::LINE_BANK => '連線商業銀行',
             self::SINOPAC => '永豐銀行',
+            self::KGI => '凱基銀行',
             self::LINEPAY => 'LINE Pay',
             self::EZPAY => '簡單行動支付',
         };

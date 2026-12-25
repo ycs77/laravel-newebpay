@@ -25,7 +25,7 @@ test('MPG 金流 → 解析 ATM/超商條碼/超商代碼 取號資料', functio
             'PaymentType' => 'BARCODE',
             'RespondType' => 'JSON',
             'ExpireDate' => '2023-01-01',
-            'ExpireTime' => '235959',
+            'ExpireTime' => '21:22:20',
             'Barcode_1' => 'TEST1',
             'Barcode_2' => 'TEST2',
             'Barcode_3' => 'TEST3',
@@ -51,7 +51,7 @@ test('MPG 金流 → 解析 ATM/超商條碼/超商代碼 取號資料', functio
         ->and($result->orderNo())->toBe('1686763446')
         ->and($result->paymentType())->toBe(PaymentType::BARCODE)
         ->and($result->expireDate()?->format('Y-m-d'))->toBe('2023-01-01')
-        ->and($result->expireTime()?->format('H:i:s'))->toBe('23:59:59');
+        ->and($result->expireTime()?->format('H:i:s'))->toBe('21:22:20');
 });
 
 test('MPG 金流 → 取號回傳 TradeSha 驗證失敗或缺少時拋出 DecryptException', function (array $payload) {

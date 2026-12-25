@@ -51,7 +51,7 @@ function makeCreditQueryResult(): QueryResult
         'PaymentMethod' => 'CREDIT',
         'Card6No' => '400022',
         'Card4No' => '1111',
-        'AuthBank' => 'CTBC',
+        'AuthBank' => 'KGI',
     ]);
 }
 
@@ -109,8 +109,8 @@ test('QueryResult → 解析信用卡付款查詢', function () {
         ->and($credit->paymentMethod())->toBe(CreditPaymentMethod::CREDIT)
         ->and($credit->card6No())->toBe('400022')
         ->and($credit->card4No())->toBe('1111')
-        ->and($credit->authBank())->toBe(AuthBank::CTBC)
-        ->and($credit->authBank()->label())->toBe('中國信託銀行');
+        ->and($credit->authBank())->toBe(AuthBank::KGI)
+        ->and($credit->authBank()->label())->toBe('凱基銀行');
 });
 
 test('QueryResult → 解析 ATM 付款狀態查詢', function () {
