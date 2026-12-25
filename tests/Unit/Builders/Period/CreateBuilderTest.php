@@ -26,7 +26,11 @@ beforeEach(function () {
     $prependAppUrl = mock(PrependAppUrl::class);
     $prependAppUrl->allows('handle')->andReturnArg(0);
 
-    $this->builder = (new CreateBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config))
+    $crypto = mock(Crypto::class);
+    $crypto->allows('setHashKey');
+    $crypto->allows('setHashIv');
+
+    $this->builder = (new CreateBuilder(mock(Factory::class), $crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config))
         ->withOrder('Order001')
         ->withAmount(1050)
         ->withItemDescription('測試商品')
@@ -252,10 +256,10 @@ test('CreateBuilder → 設定委託備註', function () {
 
 test('CreateBuilder → 建立委託時不授權，改在指定日期首次扣款', function () {
     $options = $this->builder
-        ->everyFewDays(2)
-        ->times(3)
+        ->firstChargeAt(2028, 2, 29)
+        ->everyFewDays(999)
+        ->times(99)
         ->startWithoutAuth()
-        ->firstChargeAt(2023, 3, 1)
         ->options();
 
     expect($options->toArray())->toBe([
@@ -263,10 +267,42 @@ test('CreateBuilder → 建立委託時不授權，改在指定日期首次扣�
         'PostData_' => [
             ...$this->expectedPostData,
             'PeriodType' => 'D',
-            'PeriodPoint' => '2',
-            'PeriodTimes' => 3,
+            'PeriodPoint' => '999',
+            'PeriodTimes' => 99,
             'PeriodStartType' => 3,
-            'PeriodFirstdate' => '2023/03/01',
+            'PeriodFirstdate' => '2028/02/29',
         ],
     ]);
 });
+
+test('CreateBuilder → 拒絕不支援的首期授權日設定', function (string $period, PeriodStartType $start, int $year) {
+    $this->builder
+        ->{$period}(2)
+        ->times(3)
+        ->startWith($start)
+        ->firstChargeAt($year, 2, 29)
+        ->options()->toArray();
+})->with([
+    '非閏年' => ['everyFewDays', PeriodStartType::NO_AUTHORIZE, 2027],
+    '非固定天期制' => ['monthly', PeriodStartType::NO_AUTHORIZE, 2028],
+    '建立委託時授權' => ['everyFewDays', PeriodStartType::AUTHORIZE_NOW, 2028],
+])->throws(InvalidArgumentException::class);
+
+test('CreateBuilder → 拒絕日文付款頁', function () {
+    $this->builder->monthly(1)->times(1)->withLang(LangType::JP)->options()->toArray();
+})->throws(InvalidArgumentException::class);
+
+test('CreateBuilder → 拒絕無效的週期與期數', function (string $method, array $arguments) {
+    $this->builder->monthly(1)->times(1)->{$method}(...$arguments)->options()->toArray();
+})->with([
+    '固定天期少於 2 天' => ['everyFewDays', [1]],
+    '固定天期超過 999 天' => ['everyFewDays', [1000]],
+    '每週第 0 天' => ['weekly', [0]],
+    '每週超過第 7 天' => ['weekly', [8]],
+    '每月第 0 天' => ['monthly', [0]],
+    '每月超過第 31 天' => ['monthly', [32]],
+    '不存在的月份' => ['yearly', [13, 1]],
+    '不存在的月日' => ['yearly', [4, 31]],
+    '期數小於 1' => ['times', [0]],
+    '期數大於 99' => ['times', [100]],
+])->throws(InvalidArgumentException::class);

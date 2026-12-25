@@ -19,7 +19,11 @@ beforeEach(function () {
     $this->prependAppUrl = mock(PrependAppUrl::class);
     $this->prependAppUrl->allows('handle')->andReturnUsing(fn (string $url) => 'https://example.com'.$url);
 
-    $this->builder = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
+    $this->crypto = mock(Crypto::class);
+    $this->crypto->allows('setHashKey');
+    $this->crypto->allows('setHashIv');
+
+    $this->builder = (new AlterBuilder(mock(Factory::class), $this->crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
         ->withOrder('Order001')
         ->withPeriod('20200101000000001')
         ->withAmount(1000);
@@ -103,7 +107,7 @@ test('AlterBuilder → 改為每年 6 月 15 日授權', function () {
 });
 
 test('AlterBuilder → 只修改通知網址時不送出 AlterAmt', function () {
-    $options = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
+    $options = (new AlterBuilder(mock(Factory::class), $this->crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
         ->withOrder('Order001')
         ->withPeriod('20200101000000001')
         ->withNotifyUrl('/pay/period/notify')
@@ -123,7 +127,7 @@ test('AlterBuilder → 只修改通知網址時不送出 AlterAmt', function () 
 });
 
 test('AlterBuilder → 修改信用卡到期年月與總期數', function () {
-    $options = (new AlterBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
+    $options = (new AlterBuilder(mock(Factory::class), $this->crypto, mock(HttpTransporter::class), $this->prependAppUrl, $this->config))
         ->withOrder('Order001')
         ->withPeriod('20200101000000001')
         ->creditExpiredAt(2029, 8)
@@ -140,6 +144,16 @@ test('AlterBuilder → 修改信用卡到期年月與總期數', function () {
         'Extday' => '2908',
     ]);
 });
+
+test('AlterBuilder → 修改信用卡到期年月時須一併指定總期數', function () {
+    $options = $this->builder->creditExpiredAt(2029, 8)->options();
+
+    expect(fn () => $options->toArray())->toThrow(InvalidArgumentException::class);
+});
+
+test('AlterBuilder → 拒絕無效的授權週期', function () {
+    $this->builder->weekly(0)->options()->toArray();
+})->throws(InvalidArgumentException::class);
 
 test('AlterBuilder → 拒絕無效的信用卡到期年月', function (int $year, int $month) {
     $this->builder->creditExpiredAt($year, $month);

@@ -3,6 +3,7 @@
 namespace Ycs77\NewebPay\Options\Period;
 
 use Carbon\Carbon;
+use InvalidArgumentException;
 use Ycs77\NewebPay\Enums\PeriodType;
 use Ycs77\NewebPay\Options\Options;
 
@@ -28,6 +29,12 @@ final class AlterOptions extends Options
 
     public function toArray()
     {
+        PeriodValidator::validate($this->periodType, $this->periodPoint, $this->periodTimes);
+
+        if ($this->extday !== null && $this->periodTimes === null) {
+            throw new InvalidArgumentException('修改信用卡到期年月時必須一併指定總期數。');
+        }
+
         return [
             'MerchantID_' => $this->merchantId,
             'PostData_' => array_filter([

@@ -199,13 +199,11 @@ final class CreateBuilder extends Builder
     }
 
     /**
-     * 首期授權日
+     * 首期授權日，限固定天期制且建立委託時不授權。
      */
     public function firstChargeAt(int $year, int $month, int $day): self
     {
-        $this->options->periodFirstdate = $year
-            .'/'.str_pad((string) $month, 2, '0', STR_PAD_LEFT)
-            .'/'.str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+        $this->options->periodFirstdate = sprintf('%d/%02d/%02d', $year, $month, $day);
 
         return $this;
     }
@@ -235,7 +233,7 @@ final class CreateBuilder extends Builder
     /**
      * 語系
      *
-     * 預設值為繁體中文。
+     * 支援繁體中文（預設）與英文。
      */
     public function withLang(LangType $lang): self
     {
