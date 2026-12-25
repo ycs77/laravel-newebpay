@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Enums\PeriodQueryStatus;
 use Ycs77\NewebPay\Enums\PeriodStatus;
+use Ycs77\NewebPay\Exceptions\NewebPayException;
 use Ycs77\NewebPay\Facades\NewebPay;
 use Ycs77\NewebPay\Options\Period\AlterOptions;
 use Ycs77\NewebPay\Options\Period\AlterStatusOptions;
@@ -41,17 +42,17 @@ beforeEach(function () {
             'NewNextAmt' => 1000,
             'NewNextTime' => '2020-02-04',
             'PeriodTimes' => 10,
-            'Extday' => '',
+            'ExtDay' => '',
             'NotifyURL' => '-',
         ],
     ];
 
     $this->queryResponse = [
-        'Status' => 'SUCCESS',
-        'Message' => '查詢成功',
-        'Result' => [
+        'status' => 'SUCCESS',
+        'message' => '查詢成功',
+        'result' => [
             'MerchantID' => 'TestMerchantID1234',
-            'MerOrderNo' => 'Order001',
+            'MerchantOrderNo' => 'Order001',
             'PeriodNo' => '20200101000000001',
             'PeriodAmt' => 1000,
             'PeriodType' => 'M',
@@ -111,7 +112,7 @@ test('定期定額委託 → 成功修改委託狀態', function () {
 test('定期定額委託 → 成功修改委託內容', function () {
     Http::fake([
         '*' => Http::response([
-            'Period' => 'encrypted_period_data',
+            'period' => 'encrypted_period_data',
         ], 200),
     ]);
 
@@ -135,7 +136,7 @@ test('定期定額委託 → 成功修改委託內容', function () {
 });
 
 test('定期定額委託 → 模擬修改委託金額', function () {
-    NewebPay::fake([AlterResult::make(['Period' => $this->alterResponse])]);
+    NewebPay::fake([AlterResult::make(['period' => $this->alterResponse])]);
 
     $result = NewebPay::period()
         ->alter()
@@ -224,7 +225,7 @@ test('定期定額委託 → 模擬恢復委託', function () {
 test('定期定額委託 → 成功查詢委託單', function () {
     Http::fake([
         'https://ccore.newebpay.com/MPG/period/query' => Http::response([
-            'Period' => 'encrypted_period_data',
+            'period' => 'encrypted_period_data',
         ], 200),
     ]);
 
@@ -238,7 +239,8 @@ test('定期定額委託 → 成功查詢委託單', function () {
         ->withPeriod('20200101000000001')
         ->send();
 
-    Http::assertSent(fn (HttpClientRequest $request) => $request->url() === 'https://ccore.newebpay.com/MPG/period/query'
+    Http::assertSent(fn (HttpClientRequest $request) => $request->method() === 'POST'
+        && $request->url() === 'https://ccore.newebpay.com/MPG/period/query'
         && $request['MerchantID_'] === 'TestMerchantID1234'
         && $request['PostData_'] === 'encrypted_data'
     );
@@ -249,8 +251,28 @@ test('定期定額委託 → 成功查詢委託單', function () {
         ->and($result->periodStatus())->toBe(PeriodQueryStatus::ACTIVE);
 });
 
+test('定期定額委託 → 查詢失敗時拋出藍新回傳的錯誤', function (array $response) {
+    Http::fake([
+        '*' => Http::response(['period' => 'encrypted_period_data']),
+    ]);
+
+    $crypto = partialMock(Crypto::class);
+    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
+    $crypto->allows('decryptByAES')->andReturn($response);
+
+    NewebPay::period()
+        ->query()
+        ->withOrder('Order001')
+        ->withPeriod('20200101000000001')
+        ->send();
+})->with([
+    [['Status' => 'PER10067', 'Message' => '查無此委託單', 'Result' => []]],
+    [['status' => 'PER10067', 'message' => '查無此委託單']],
+    [['status' => 'PER10067', 'Message' => '查無此委託單']],
+])->throws(NewebPayException::class, 'NewebPay API 回應錯誤 (Code: PER10067)：「查無此委託單」');
+
 test('定期定額委託 → 模擬查詢委託單', function () {
-    NewebPay::fake([QueryResult::make(['Period' => $this->queryResponse])]);
+    NewebPay::fake([QueryResult::make(['period' => $this->queryResponse])]);
 
     $result = NewebPay::period()
         ->query()

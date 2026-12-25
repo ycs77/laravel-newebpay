@@ -190,10 +190,10 @@ final class AlterBuilder extends Builder
         $requestData = $this->toRequestData();
 
         $data = $this->sendRequest($requestData);
-        $data['Period'] = $this->crypto->decryptByAES($data['Period']);
+        $data['period'] = $this->crypto->decryptByAES($data['period']);
 
-        $status = $data['Period']['Status'];
-        $message = $data['Period']['Message'];
+        $status = $data['period']['Status'];
+        $message = $data['period']['Message'];
 
         if ($status !== 'SUCCESS') {
             throw new NewebPayException(

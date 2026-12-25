@@ -65,14 +65,14 @@ final class QueryBuilder extends Builder
         $requestData = $this->toRequestData();
 
         $data = $this->sendRequest($requestData);
-        $data['Period'] = $this->crypto->decryptByAES($data['Period']);
+        $data['period'] = $this->crypto->decryptByAES($data['period']);
 
-        $status = $data['Period']['Status'];
-        $message = $data['Period']['Message'];
+        $period = $data['period'];
+        $status = $period['status'] ?? $period['Status'] ?? '';
 
         if ($status !== 'SUCCESS') {
             throw new NewebPayException(
-                $status, $message, $requestData['url'], $requestData['formData']
+                $status, $period['message'] ?? $period['Message'] ?? '', $requestData['url'], $requestData['formData']
             );
         }
 

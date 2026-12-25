@@ -13,7 +13,7 @@ class AlterResult extends BaseResult
      */
     public function status(): string
     {
-        return $this->data['Period']['Status'];
+        return $this->data['period']['Status'];
     }
 
     /**
@@ -21,7 +21,7 @@ class AlterResult extends BaseResult
      */
     public function message(): string
     {
-        return $this->data['Period']['Message'] ?? '';
+        return $this->data['period']['Message'] ?? '';
     }
 
     /**
@@ -47,7 +47,7 @@ class AlterResult extends BaseResult
     {
         $amount = $this->result['AlterAmt'] ?? null;
 
-        return $amount === null || $amount === '' ? null : (int) $amount;
+        return in_array($amount, [null, '', '-'], true) ? null : (int) $amount;
     }
 
     /**
@@ -77,7 +77,7 @@ class AlterResult extends BaseResult
     {
         $amount = $this->result['NewNextAmt'] ?? null;
 
-        return $amount === null || $amount === '' ? null : (int) $amount;
+        return in_array($amount, [null, '', '-'], true) ? null : (int) $amount;
     }
 
     /**
@@ -111,7 +111,7 @@ class AlterResult extends BaseResult
      */
     public function creditExpiredAt(): ?Carbon
     {
-        $date = $this->result['Extday'] ?? null;
+        $date = $this->result['ExtDay'] ?? null;
 
         if ($date === null || $date === '') {
             return null;
@@ -145,6 +145,6 @@ class AlterResult extends BaseResult
      */
     protected function transformResult(array $data): array
     {
-        return $data['Period']['Result'] ?? [];
+        return $data['period']['Result'] ?? [];
     }
 }

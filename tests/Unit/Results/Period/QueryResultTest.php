@@ -7,12 +7,12 @@ use Ycs77\NewebPay\Results\Period\QueryResult;
 
 test('QueryResult → 解析委託單查詢結果', function () {
     $data = [
-        'Period' => [
-            'Status' => 'SUCCESS',
-            'Message' => '查詢成功',
-            'Result' => [
+        'period' => [
+            'status' => 'SUCCESS',
+            'message' => '查詢成功',
+            'result' => [
                 'MerchantID' => 'TestMerchantID1234',
-                'MerOrderNo' => 'Order001',
+                'MerchantOrderNo' => 'Order001',
                 'PeriodNo' => 'P231115153213aMDNWZ',
                 'PeriodAmt' => 15,
                 'PeriodType' => 'M',

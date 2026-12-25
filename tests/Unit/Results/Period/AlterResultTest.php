@@ -5,22 +5,20 @@ use Ycs77\NewebPay\Enums\PeriodType;
 use Ycs77\NewebPay\Results\Period\AlterResult;
 
 test('AlterResult → 解析修改委託金額', function () {
-    Carbon::setTestNow('2025-01-31 00:00:00');
-
     $data = [
-        'Period' => [
+        'period' => [
             'Status' => 'SUCCESS',
             'Message' => '修改成功',
             'Result' => [
                 'MerOrderNo' => 'Order001',
                 'PeriodNo' => '20200101000000001',
-                'AlterAmt' => 1000,
+                'AlterAmt' => '1000',
                 'PeriodType' => 'D',
                 'PeriodPoint' => '3',
-                'NewNextAmt' => 1000,
+                'NewNextAmt' => '1000',
                 'NewNextTime' => '2020-02-04',
                 'PeriodTimes' => 10,
-                'Extday' => '2902',
+                'ExtDay' => '2902',
                 'NotifyURL' => 'https://example.com/pay/period/notify',
             ],
         ],
@@ -41,25 +39,28 @@ test('AlterResult → 解析修改委託金額', function () {
         ->and($result->newNextTime())->toBeInstanceOf(Carbon::class)
         ->and($result->newNextTime()->format('Y-m-d H:i:s'))->toBe('2020-02-04 00:00:00')
         ->and($result->periodTimes())->toBe(10)
-        ->and($result->creditExpiredAt()->format('Y-m'))->toBe('2029-02')
         ->and($result->notifyUrl())->toBe('https://example.com/pay/period/notify');
+
+    Carbon::withTestNow('2025-01-31 00:00:00', function () use ($result) {
+        expect($result->creditExpiredAt()->format('Y-m'))->toBe('2029-02');
+    });
 });
 
 test('AlterResult → 未變更欄位與未修改通知網址回傳 null', function () {
     $data = [
-        'Period' => [
+        'period' => [
             'Status' => 'SUCCESS',
             'Message' => '定期定額委託單修改成功！',
             'Result' => [
                 'MerOrderNo' => 'Order001',
                 'PeriodNo' => '20200101000000001',
-                'AlterAmt' => '15',
+                'AlterAmt' => '-',
                 'PeriodType' => null,
                 'PeriodPoint' => null,
-                'NewNextAmt' => '15',
+                'NewNextAmt' => '-',
                 'NewNextTime' => '2023-12-05',
                 'PeriodTimes' => 12,
-                'Extday' => '',
+                'ExtDay' => '',
                 'NotifyURL' => '-',
             ],
         ],
@@ -67,7 +68,8 @@ test('AlterResult → 未變更欄位與未修改通知網址回傳 null', funct
 
     $result = new AlterResult($data);
 
-    expect($result->periodAmount())->toBe(15)
+    expect($result->periodAmount())->toBeNull()
+        ->and($result->newNextAmount())->toBeNull()
         ->and($result->periodType())->toBeNull()
         ->and($result->periodPoint())->toBeNull()
         ->and($result->creditExpiredAt())->toBeNull()

@@ -17,7 +17,7 @@ class QueryResult extends BaseResult
      */
     public function status(): string
     {
-        return $this->data['Period']['Status'];
+        return $this->data['period']['status'];
     }
 
     /**
@@ -25,7 +25,7 @@ class QueryResult extends BaseResult
      */
     public function message(): string
     {
-        return $this->data['Period']['Message'] ?? '';
+        return $this->data['period']['message'] ?? '';
     }
 
     /**
@@ -33,7 +33,7 @@ class QueryResult extends BaseResult
      */
     public function orderNo(): string
     {
-        return $this->result['MerOrderNo'];
+        return $this->result['MerchantOrderNo'];
     }
 
     /**
@@ -113,6 +113,6 @@ class QueryResult extends BaseResult
      */
     protected function transformResult(array $data): array
     {
-        return $data['Period']['Result'] ?? [];
+        return $data['period']['result'] ?? [];
     }
 }
