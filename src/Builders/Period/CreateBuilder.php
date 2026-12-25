@@ -39,10 +39,11 @@ final class CreateBuilder extends Builder
 
         $this->endpoint = '/MPG/period';
 
-        if ($lang = $this->config['lang']) {
+        $lang = $this->config['lang'] ?? null;
+
+        if ($lang instanceof LangType && $lang !== LangType::JP) {
             $this->withLang($lang);
         }
-
     }
 
     public function options(): CreateOptions

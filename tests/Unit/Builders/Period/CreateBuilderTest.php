@@ -13,24 +13,24 @@ use Ycs77\NewebPay\Url\WithSessionIdKey;
 beforeEach(function () {
     Carbon::setTestNow('2025-01-01 00:00:00');
 
-    $config = [
+    $this->config = [
         'merchant_id' => 'TestMerchantID1234',
         'hash_key' => 'TestHashKey123456789',
         'hash_iv' => '17ef14e533ed1c18',
         'lang' => LangType::ZH_TW,
     ];
 
-    $withSessionIdKey = mock(WithSessionIdKey::class);
-    $withSessionIdKey->allows('handle')->andReturnArg(0);
+    $this->withSessionIdKey = mock(WithSessionIdKey::class);
+    $this->withSessionIdKey->allows('handle')->andReturnArg(0);
 
-    $prependAppUrl = mock(PrependAppUrl::class);
-    $prependAppUrl->allows('handle')->andReturnArg(0);
+    $this->prependAppUrl = mock(PrependAppUrl::class);
+    $this->prependAppUrl->allows('handle')->andReturnArg(0);
 
-    $crypto = mock(Crypto::class);
-    $crypto->allows('setHashKey');
-    $crypto->allows('setHashIv');
+    $this->crypto = mock(Crypto::class);
+    $this->crypto->allows('setHashKey');
+    $this->crypto->allows('setHashIv');
 
-    $this->builder = (new CreateBuilder(mock(Factory::class), $crypto, mock(HttpTransporter::class), $withSessionIdKey, $prependAppUrl, $config))
+    $this->builder = (new CreateBuilder(mock(Factory::class), $this->crypto, mock(HttpTransporter::class), $this->withSessionIdKey, $this->prependAppUrl, $this->config))
         ->withOrder('Order001')
         ->withAmount(1050)
         ->withItemDescription('測試商品')
@@ -287,6 +287,26 @@ test('CreateBuilder → 拒絕不支援的首期授權日設定', function (stri
     '非固定天期制' => ['monthly', PeriodStartType::NO_AUTHORIZE, 2028],
     '建立委託時授權' => ['everyFewDays', PeriodStartType::AUTHORIZE_NOW, 2028],
 ])->throws(InvalidArgumentException::class);
+
+test('CreateBuilder → 全站預設日文時改用藍新預設繁體中文', function () {
+    $options = (new CreateBuilder(
+        mock(Factory::class),
+        $this->crypto,
+        mock(HttpTransporter::class),
+        $this->withSessionIdKey,
+        $this->prependAppUrl,
+        [...$this->config, 'lang' => LangType::JP],
+    ))
+        ->withOrder('Order001')
+        ->withAmount(1050)
+        ->withItemDescription('測試商品')
+        ->withEmail('customer@example.com')
+        ->monthly(1)
+        ->times(1)
+        ->options();
+
+    expect($options->toArray()['PostData_'])->not->toHaveKey('LangType');
+});
 
 test('CreateBuilder → 拒絕日文付款頁', function () {
     $this->builder->monthly(1)->times(1)->withLang(LangType::JP)->options()->toArray();
