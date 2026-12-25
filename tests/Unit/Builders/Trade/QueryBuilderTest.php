@@ -15,6 +15,17 @@ test('QueryBuilder → 以商店訂單編號與金額查詢交易', function () 
         'hash_iv' => '17ef14e533ed1c18',
     ];
 
+    $crypto = mock(Crypto::class);
+    $crypto->allows('setHashKey');
+    $crypto->allows('setHashIv');
+
+    $options = (new QueryBuilder(mock(Factory::class), $crypto, mock(HttpTransporter::class), $config))
+        ->withOrder('Order001')
+        ->withAmount(1050)
+        ->options();
+
+    Carbon::setTestNow('2025-01-01 00:10:00');
+
     $expectedOptionsData = [
         'MerchantID' => 'TestMerchantID1234',
         'Version' => '1.3',
@@ -28,11 +39,6 @@ test('QueryBuilder → 以商店訂單編號與金額查詢交易', function () 
         'MerchantOrderNo' => 'Order001',
         'Amt' => 1050,
     ];
-
-    $options = (new QueryBuilder(mock(Factory::class), new Crypto, mock(HttpTransporter::class), $config))
-        ->withOrder('Order001')
-        ->withAmount(1050)
-        ->options();
 
     expect($options->toArray())->toBe($expectedOptionsData);
 });

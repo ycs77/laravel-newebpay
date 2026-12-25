@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Options\Trade;
 
+use Carbon\Carbon;
 use Ycs77\NewebPay\Options\Options;
 
 final class QueryOptions extends Options
@@ -9,8 +10,6 @@ final class QueryOptions extends Options
     public string $merchantId = '';
 
     public string $version = '1.3';
-
-    public int $timestamp = 0;
 
     public string $orderNo = '';
 
@@ -31,7 +30,7 @@ final class QueryOptions extends Options
             'Version' => $this->version,
             'RespondType' => 'JSON',
             'CheckValue' => $checkValues,
-            'TimeStamp' => $this->timestamp,
+            'TimeStamp' => Carbon::now()->timestamp,
             'MerchantOrderNo' => $this->orderNo,
             'Amt' => $this->amount,
             'Gateway' => $this->gateway,

@@ -2,7 +2,6 @@
 
 namespace Ycs77\NewebPay\Builders\Trade;
 
-use Carbon\Carbon;
 use Ycs77\NewebPay\Attributes\Resource;
 use Ycs77\NewebPay\Builders\Builder;
 use Ycs77\NewebPay\Options\Trade\QueryOptions;
@@ -22,7 +21,6 @@ class QueryBuilder extends Builder
 
         $this->options = new QueryOptions;
         $this->options->merchantId = $this->config['merchant_id'];
-        $this->options->timestamp = Carbon::now()->timestamp;
 
         $this->endpoint = '/API/QueryTradeInfo';
     }
