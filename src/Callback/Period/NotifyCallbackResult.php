@@ -3,38 +3,43 @@
 namespace Ycs77\NewebPay\Callback\Period;
 
 use Illuminate\Http\Request;
-use Ycs77\NewebPay\Crypto\Crypto;
+use Ycs77\NewebPay\Exceptions\DecryptException;
 use Ycs77\NewebPay\Exceptions\NewebPayException;
+use Ycs77\NewebPay\Results\Period\CreateResult;
 use Ycs77\NewebPay\Results\Period\NotifyResult;
 
-class NotifyCallbackResult
+class NotifyCallbackResult extends PeriodCallbackResult
 {
-    public function __construct(
-        protected Crypto $crypto,
-        protected array $config
-    ) {
-        $this->crypto->setHashKey($this->config['hash_key']);
-        $this->crypto->setHashIv($this->config['hash_iv']);
-    }
-
     /**
-     * 解析並回傳每期授權通知結果。
+     * 解析建立委託或每期授權的幕後通知。
      *
      * @throws \Ycs77\NewebPay\Exceptions\DecryptException
+     * @throws \Ycs77\NewebPay\Exceptions\NewebPayException
      */
-    public function result(Request $request): NotifyResult
+    public function result(Request $request): CreateResult|NotifyResult
     {
-        $data = $request->only('Period');
+        $period = $this->decrypt($request);
+        $result = $period['Result'];
 
-        $data['Period'] = $this->crypto->decryptByAES($data['Period']);
-
-        $status = $data['Period']['Status'];
-        $message = $data['Period']['Message'];
-
-        if ($status !== 'SUCCESS') {
-            throw new NewebPayException($status, $message);
+        // 建立委託時不一定有 AuthTime，應以委託排程辨識。
+        if (isset($result['PeriodType'], $result['DateArray'], $result['AuthTimes'])) {
+            return $this->createResult($period);
         }
 
-        return new NotifyResult($data);
+        $hasOrderNo = is_string($result['OrderNo'] ?? null) && trim($result['OrderNo']) !== '';
+        $hasAuthDate = is_string($result['AuthDate'] ?? null) && trim($result['AuthDate']) !== '';
+
+        if ($period['Status'] !== 'SUCCESS') {
+            // 授權失敗時可能只回傳部分欄位，保留可辨識的每期授權結果。
+            if (! $hasOrderNo && ! $hasAuthDate && ! is_numeric($result['AlreadyTimes'] ?? null)) {
+                throw new NewebPayException($period['Status'], $period['Message']);
+            }
+        } elseif (! $hasOrderNo || ! $hasAuthDate
+            || ! is_numeric($result['AlreadyTimes'] ?? null)
+            || ! is_numeric($result['TotalTimes'] ?? null)) {
+            throw new DecryptException('定期定額授權通知格式錯誤');
+        }
+
+        return new NotifyResult(['Period' => $period]);
     }
 }

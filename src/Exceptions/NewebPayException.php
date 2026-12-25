@@ -37,12 +37,12 @@ class NewebPayException extends RuntimeException
         return $context;
     }
 
-    public function getApiUrl(): string
+    public function getApiUrl(): ?string
     {
         return $this->apiUrl;
     }
 
-    public function getFormData(): array
+    public function getFormData(): ?array
     {
         return $this->formData;
     }

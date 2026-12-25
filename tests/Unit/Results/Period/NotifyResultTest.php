@@ -4,6 +4,21 @@ use Carbon\Carbon;
 use Ycs77\NewebPay\Enums\AuthBank;
 use Ycs77\NewebPay\Results\Period\NotifyResult;
 
+test('NotifyResult → 授權失敗時區分缺值與零', function () {
+    $result = new NotifyResult(['Period' => [
+        'Status' => 'PER10001',
+        'Result' => ['AuthDate' => '2026-12-01 00:00:00', 'AuthAmt' => 0, 'NextAuthDate' => '', 'AuthCode' => ''],
+    ]]);
+
+    expect($result->orderNo())->toBeNull()
+        ->and($result->periodOrderNo())->toBeNull()
+        ->and($result->alreadyTimes())->toBeNull()
+        ->and($result->respondCode())->toBeNull()
+        ->and($result->authAmount())->toBe(0)
+        ->and($result->nextAuthDate())->toBeNull()
+        ->and($result->authCode())->toBeNull();
+});
+
 test('NotifyResult → 解析每期授權通知', function () {
     $data = [
         'Period' => [

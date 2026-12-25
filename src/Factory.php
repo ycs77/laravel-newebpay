@@ -159,6 +159,7 @@ class Factory
      * 解析並回傳定期定額委託結果。
      *
      * @throws \Ycs77\NewebPay\Exceptions\DecryptException
+     * @throws \Ycs77\NewebPay\Exceptions\NewebPayException
      */
     public function periodResult(Request $request): CreateResult
     {
@@ -168,11 +169,12 @@ class Factory
     }
 
     /**
-     * 解析並回傳每期授權通知結果。
+     * 解析建立委託或每期授權的幕後通知。
      *
      * @throws \Ycs77\NewebPay\Exceptions\DecryptException
+     * @throws \Ycs77\NewebPay\Exceptions\NewebPayException
      */
-    public function periodNotify(Request $request): NotifyResult
+    public function periodNotify(Request $request): CreateResult|NotifyResult
     {
         return (new NotifyCallbackResult(
             $this->crypto, $this->config
