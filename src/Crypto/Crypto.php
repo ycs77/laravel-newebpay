@@ -88,19 +88,32 @@ class Crypto
             $binary,
             'AES-256-CBC',
             $this->hashKey,
-            OPENSSL_RAW_DATA,
+            OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING,
             $this->hashIV
         );
 
-        if ($value === false) {
+        if ($value === false || $value === '') {
+            throw new DecryptException('解密錯誤');
+        }
+
+        // 藍新回覆的填充可達 32 bytes，超過 OpenSSL 預設的 AES 區塊長度。
+        $padding = ord($value[-1]);
+
+        if ($padding < 1 || $padding > 32 || ! str_ends_with($value, str_repeat(chr($padding), $padding))) {
             throw new DecryptException('解密錯誤');
         }
 
         try {
-            return json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+            $data = json_decode(substr($value, 0, -$padding), true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw new DecryptException('解密錯誤', previous: $e);
         }
+
+        if (! is_array($data)) {
+            throw new DecryptException('解密錯誤');
+        }
+
+        return $data;
     }
 
     /**
