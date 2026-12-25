@@ -52,7 +52,7 @@ abstract class Builder
      *
      * @throws NewebPayException
      */
-    protected function sendRequest(array $requestData, string $successStatus = 'SUCCESS'): array
+    protected function sendRequest(array $requestData, array $acceptedStatuses = ['SUCCESS']): array
     {
         $this->httpTransporter->setTimeout($this->config['timeout']);
 
@@ -63,7 +63,7 @@ abstract class Builder
 
         $data = $response->json();
 
-        if (isset($data['Status']) && $data['Status'] !== $successStatus) {
+        if (isset($data['Status']) && ! in_array($data['Status'], $acceptedStatuses, true)) {
             throw new NewebPayException(
                 $data['Status'], $data['Message'], $requestData['url'], $requestData['formData']
             );

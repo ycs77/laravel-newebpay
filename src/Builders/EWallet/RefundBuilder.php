@@ -128,7 +128,7 @@ final class RefundBuilder extends Builder
 
         $requestData = $this->toRequestData();
 
-        $data = $this->sendRequest($requestData, RefundResult::SUCCESS_STATUS);
+        $data = $this->sendRequest($requestData, [RefundResult::SUCCESS_STATUS]);
 
         $this->crypto->verifyHashData(
             $data['EncryptData'],

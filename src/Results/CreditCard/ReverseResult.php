@@ -13,6 +13,21 @@ class ReverseResult extends BaseResult implements CheckCodeVerifiable
     use Concerns\HasOrderNo;
     use Concerns\HasTradeNo;
 
+    public const PENDING_STATUS = 'TRA20001';
+
+    /**
+     * 金融機構正在批次處理取消授權
+     */
+    public function isPending(): bool
+    {
+        return $this->status() === self::PENDING_STATUS;
+    }
+
+    public function isFail(): bool
+    {
+        return ! $this->isPending() && parent::isFail();
+    }
+
     /**
      * 交易金額
      */

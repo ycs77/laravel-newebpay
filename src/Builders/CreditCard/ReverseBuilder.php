@@ -88,7 +88,7 @@ final class ReverseBuilder extends Builder
         }
 
         $requestData = $this->toRequestData();
-        $result = new ReverseResult($this->sendRequest($requestData));
+        $result = new ReverseResult($this->sendRequest($requestData, ['SUCCESS', ReverseResult::PENDING_STATUS]));
 
         $this->crypto->verifyCheckCode($result);
 

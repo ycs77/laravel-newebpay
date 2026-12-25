@@ -62,6 +62,24 @@ test('信用卡取消交易 → 成功取消', function () {
         ->and($result->amount())->toBe(1050);
 });
 
+test('信用卡取消交易 → 金融機構批次處理中不代表取消成功或失敗', function () {
+    $crypto = partialMock(Crypto::class);
+    $crypto->allows('encryptByAES')->andReturn('encrypted_data');
+    $crypto->expects('verifyCheckCode')->once();
+
+    Http::fake(['*' => Http::response([
+        'Status' => 'TRA20001',
+        'Message' => '金融機構取消授權批次處理中',
+        'Result' => $this->responseData['Result'],
+    ])]);
+
+    $result = NewebPay::creditCard()->reverse()->withOrder('Order001')->withAmount(1050)->send();
+
+    expect($result->isPending())->toBeTrue()
+        ->and($result->isSuccess())->toBeFalse()
+        ->and($result->isFail())->toBeFalse();
+});
+
 test('信用卡取消交易 → 模擬取消交易', function () {
     NewebPay::fake([ReverseResult::make($this->responseData)]);
 
