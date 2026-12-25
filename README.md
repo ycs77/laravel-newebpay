@@ -334,7 +334,7 @@ NewebPay::payment()
     ->submit();
 ```
 
-可用的銀行有 `AtmBank::BOT`（台灣銀行）、`AtmBank::HNCB`（華南銀行）、`AtmBank::KGI`（凱基銀行，僅支援 ATM 轉帳）。若未設定，預設會顯示所有銀行選項。
+可用的銀行有 `AtmBank::BOT`（台灣銀行）、`AtmBank::HNCB`（華南銀行）、`AtmBank::KGI`（凱基銀行，僅支援 ATM 轉帳）。若未設定或單獨指定 `AtmBank::ALL`，會顯示所有銀行選項。
 
 > [!NOTE]
 > 每日 00:00~01:00 為第一銀行例行維護時間，此區間內不會顯示第一銀行選項；若此時僅指定第一銀行一家，將回應 `MPG01027` 錯誤代碼。
@@ -447,6 +447,7 @@ use Ycs77\NewebPay\Enums\ItemType;
 $payment = NewebPay::payment()
     ...
 
+    ->withAmount(60)
     // 新增單筆品項
     ->withItem(name: '電競筆電', amount: 10, type: ItemType::PRODUCT, orderNo: '20260319001')
 
@@ -497,7 +498,7 @@ LINE Pay 加贈點數活動-定額合作，指定符合活動的組合數量：
 品項欄位說明：
 
 - **name**: 品項名稱
-- **amount**: 品項金額，可為正或負整數。全部的品項金額加總需等於訂單總金額，如金額不符將會被拒絕交易。
+- **amount**: 品項金額，可為正或負整數。加總須等於 `withAmount()` 的訂單金額。若金額不符、品項編號重複或缺少必填品項，套件會在送出前拋出 `InvalidArgumentException`。
 - **type**: 品項性質
   - **PRODUCT**: 一般商品
   - **TICKET**: 票券
@@ -544,7 +545,7 @@ NewebPay::payment()
 
 #### AFTEE 先享後付
 
-啟用 AFTEE 先享後付時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項。分期功能需另外申請，交易有效時間（`expireTime`），有效範圍為 1～24 小時：
+啟用 AFTEE 先享後付時，必須透過 `withItem()` 或 `withItems()` 提供訂單細項。分期功能需另外申請，`AfteeInst::ALL`、`AfteeInst::NONE` 不可與其他期別混用。交易有效時間（`expireTime`）為 1～24 小時：
 
 ```php
 use Carbon\Carbon;
@@ -800,7 +801,7 @@ $result->escrowBank()   // 款項保管銀行：'HNCB'
 ```php
 if ($result->hasCredit()) {
     $credit = $result->credit();
-    $credit->authBank()                // 收單金融機構：AuthBank::CTBC
+    $credit->authBank()                // 收單金融機構，例如 AuthBank::CTBC、AuthBank::KGI
     $credit->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
     $credit->cardBank()                // 發卡金融機構
     $credit->respondCode()             // 金融機構回應碼：'00'
@@ -973,7 +974,7 @@ $result->tradeNo()      // 藍新金流交易序號：'23061500000000000'
 $result->orderNo()      // 商店訂單編號：'1686763446'
 $result->paymentType()  // 付款方式：PaymentType::BARCODE
 $result->expireDate()   // 繳費截止日期：Carbon（時間固定為 00:00:00，截止時間另見 expireTime()）
-$result->expireTime()   // 繳費截止時間：Carbon 實例
+$result->expireTime()   // 繳費截止時間：Carbon|null，支援 23:59:59 和 235959
 ```
 
 取得 WEBATM、ATM 的詳細資訊：
@@ -1055,7 +1056,7 @@ $result = NewebPay::query()
 
 ### 取得查詢結果的詳細資訊
 
-取得信用卡支付的詳細資訊：
+信用卡退款完成後，交易狀態仍可能是已付款。請用 `backStatus()` 判斷退款進度，`backBalance()` 查看可退款餘額：
 
 ```php
 if ($result->hasCredit()) {
@@ -1075,7 +1076,7 @@ if ($result->hasCredit()) {
     $credit->paymentMethod()->label()  // 交易類別中文名稱：'台灣發卡機構核發之信用卡'
     $credit->card6No()                 // 卡號前六碼：'400022'
     $credit->card4No()                 // 卡號末四碼：'1111'
-    $credit->authBank()                // 收單金融機構：AuthBank::CTBC
+    $credit->authBank()                // 收單金融機構，例如 AuthBank::CTBC、AuthBank::KGI
     $credit->authBank()->label()       // 收單金融機構中文名稱：'中國信託銀行'
 }
 ```
@@ -1143,7 +1144,9 @@ if ($result->hasBNPL()) {
 
 ## 信用卡取消授權
 
-在尚未請款時可以發動取消信用卡交易。使用訂單編號取消授權：
+信用卡交易尚未請款時可以取消授權。若 `$result->isPending()` 為 `true`（`TRA20001`），金融機構仍在批次處理，請稍後查詢交易狀態，不要重送取消請求。
+
+使用訂單編號取消授權：
 
 ```php
 use Ycs77\NewebPay\Facades\NewebPay;
@@ -1297,7 +1300,7 @@ $result = NewebPay::bnpl()
     ->withAftee()                // 指定付款方式（AFTEE 使用 withAftee()、大哥付你分期使用 withOppay()）
     ->withOrder('Order001')      // 該筆交易的訂單編號
     ->withAmount(1050)           // 取消交易／退款金額
-    ->withReason('消費者申請退款') // 取消交易／退款原因
+    ->withReason('消費者申請退款') // 取消交易／退款原因，必填，最多 100 字
     ->send();
 
 $result->uid();        // 藍新金流商店代號：'TestMerchantID1234'
@@ -1392,7 +1395,7 @@ NewebPay::period()
 
 ### 授權期數
 
-設定授權委託的期數。以下為每月 4 日授權，共授權 6 次，為期 6 個月：
+`times()` 可設定 1～99 期。以下為每月 4 日授權，共授權 6 次，為期 6 個月：
 
 ```php
 NewebPay::period()
@@ -1496,13 +1499,16 @@ Route::post('/pay/period/callback', function (Request $request) {
 });
 ```
 
-以及設定每期委託授權結果通知：
+`NotifyURL` 會收到建立委託的結果（`CreateResult`）及每期授權通知（`NotifyResult`）。建立委託時，即使沒有立即扣款，也可能收到通知。先判斷結果類型，再讀取每期授權欄位。
+
+每期授權失敗時，`NotifyResult` 會保留藍新提供的資料。請先讀取 `status()` 和 `message()`。訂單編號、授權時間、金額、期數等欄位若缺少或為空字串，對應方法會回傳 `null`，例如 `$result->authDate()?->toDateTimeString()`。金額或期數為 `0` 時仍回傳 `0`。
 
 ```php
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Ycs77\NewebPay\Exceptions\NewebPayException;
 use Ycs77\NewebPay\Facades\NewebPay;
+use Ycs77\NewebPay\Results\Period\CreateResult;
 
 Route::post('/pay/period/notify', function (Request $request) {
     try {
@@ -1514,6 +1520,17 @@ Route::post('/pay/period/notify', function (Request $request) {
         ]);
 
         return;
+    }
+
+    if ($result instanceof CreateResult) {
+        // 與 ReturnURL 的建立結果相同，避免重複處理。
+        return response('OK');
+    }
+
+    if ($result->isFail()) {
+        Log::warning('本期授權失敗', ['status' => $result->status()]);
+
+        return response('OK');
     }
 
     $result->merchantID()          // 藍新金流商店代號：'TestMerchantID1234'
@@ -1625,9 +1642,11 @@ $result = NewebPay::period()
     ->withNotifyUrl('/pay/period/notify')    // 新的每期通知網址
     ->send();
 
-$result->creditExpiredAt()  // Carbon|null（例如 2029-08）
+$result->creditExpiredAt()  // Carbon|null，當次回覆可能仍是修改前的到期年月
 $result->notifyUrl()        // 新的每期通知網址（未修改時為 null）
 ```
+
+藍新以 `-` 表示未修改的金額或通知網址，`periodAmount()`、`newNextAmount()` 和 `notifyUrl()` 會回傳 `null`。
 
 ### 查詢委託單
 

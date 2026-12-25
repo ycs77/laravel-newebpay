@@ -19,7 +19,8 @@ description: Laravel 藍新金流（NewebPay）整合（ycs77/laravel-newebpay�
 | 電子錢包退款（6 種錢包） | `NewebPay::eWallet()->refund()->with<Wallet>()->…->send()` | `EWallet\RefundResult` |
 | BNPL 請款／取消交易／退款（AFTEE、OPPAY） | `NewebPay::bnpl()->capture()\|refund()->withAftee()\|withOppay()->…->send()` | `BNPL\CaptureResult` / `BNPL\RefundResult` |
 | 建立信用卡定期定額委託 | `NewebPay::period()->create()->…->submit()` | 自動送出的 HTML 表單 `Response` |
-| 解析定期定額結果／每期通知 | `NewebPay::periodResult($request)` / `NewebPay::periodNotify($request)` | `CreateResult` / `NotifyResult` |
+| 解析建立委託結果 | `NewebPay::periodResult($request)` | `CreateResult` |
+| 解析定期定額幕後通知 | `NewebPay::periodNotify($request)` | `CreateResult` 或 `NotifyResult` |
 | 查詢定期定額委託 | `NewebPay::period()->query()->withOrder($no)->withPeriod($periodNo)->send()` | `Period\QueryResult` |
 | 修改定期定額狀態／內容 | `NewebPay::period()->alterStatus()->terminate()\|suspend()\|resume()` 或 `->alter()->…->send()` | `AlterStatusResult` / `AlterResult` |
 
