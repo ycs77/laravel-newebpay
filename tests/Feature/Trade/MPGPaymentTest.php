@@ -32,6 +32,19 @@ test('MPG 金流 → 產生付款跳轉表單', function () {
         ->and($response->content())->toContain('name="TradeSha" value="encrypted_sha_data"');
 });
 
+test('MPG 金流 → 啟用先買後付時須提供訂單細項', function (bool $aftee, bool $oppay) {
+    NewebPay::payment()
+        ->withOrder('Order001')
+        ->withAmount(1050)
+        ->withItemDescription('測試商品')
+        ->withAftee($aftee)
+        ->withOppay($oppay)
+        ->submit();
+})->with([
+    'AFTEE' => [true, false],
+    '大哥付你分期' => [false, true],
+])->throws(InvalidArgumentException::class, 'OrderDetail');
+
 test('MPG 金流 → 付款表單可同時指定付款方式、繳費期限與回傳網址', function () {
     $expectedTradeData = [
         'MerchantID' => 'TestMerchantID1234',

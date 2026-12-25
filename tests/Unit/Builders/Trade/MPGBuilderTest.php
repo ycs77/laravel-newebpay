@@ -246,6 +246,16 @@ test('MPGBuilder → 可指定多家轉帳銀行', function () {
     expect($options->toArray()['TradeInfo'])->toHaveKey('BankType', 'BOT,HNCB');
 });
 
+test('MPGBuilder → 顯示所有轉帳銀行時不傳 BankType', function (AtmBank|array $bank) {
+    $options = $this->builder->withAtmTransfer()->withAtmBank($bank)->options();
+
+    expect($options->toArray()['TradeInfo'])->not->toHaveKey('BankType');
+})->with([[AtmBank::ALL], [[AtmBank::ALL]]]);
+
+test('MPGBuilder → 顯示所有轉帳銀行時不可指定個別銀行', function () {
+    $this->builder->withAtmBank([AtmBank::BOT, AtmBank::ALL]);
+})->throws(InvalidArgumentException::class);
+
 test('MPGBuilder → 智慧 ATM 2.0 固定匯款帳號', function (AtmSourceType $type, int $value) {
     $options = $this->builder
         ->withAtmTransfer()
@@ -417,6 +427,8 @@ test('MPGBuilder → 啟用條碼繳費', function () {
 test('MPGBuilder → 啟用 AFTEE 先享後付與分期設定', function () {
     $options = $this->builder
         ->withAftee(inst: [AfteeInst::P3, AfteeInst::P6], expireTime: 120)
+        ->withItem('測試商品', 100, ItemType::PRODUCT, 'Item001')
+        ->withAmount(100)
         ->options();
 
     expect($options->toArray()['TradeInfo'])
@@ -425,8 +437,31 @@ test('MPGBuilder → 啟用 AFTEE 先享後付與分期設定', function () {
         ->toHaveKey('AFTEE_ExpireTime', '2025-01-01 02:00:00');
 });
 
+test('MPGBuilder → AFTEE 不啟用分期時不傳期別', function () {
+    $options = $this->builder
+        ->withAmount(100)
+        ->withItem('測試商品', 100, ItemType::PRODUCT, 'Item001')
+        ->withAftee(inst: [AfteeInst::NONE])
+        ->options();
+
+    expect($options->toArray()['TradeInfo'])
+        ->toHaveKey('AFTEE', 1)
+        ->not->toHaveKey('AFTEE_Inst');
+});
+
+test('MPGBuilder → AFTEE 特殊分期值不可與其他期別混用', function (array $inst) {
+    $this->builder->withAftee(inst: $inst);
+})->with([
+    '全部分期混用' => [[AfteeInst::ALL, AfteeInst::P3]],
+    '不啟用分期混用' => [[AfteeInst::P6, AfteeInst::NONE]],
+])->throws(InvalidArgumentException::class);
+
 test('MPGBuilder → 啟用與停用大哥付你分期', function () {
-    $consumerOptions = $this->builder->withOppay()->options();
+    $consumerOptions = $this->builder
+        ->withAmount(100)
+        ->withItem('測試商品', 100, ItemType::PRODUCT, 'Item001')
+        ->withOppay()
+        ->options();
     expect($consumerOptions->toArray()['TradeInfo'])->toHaveKey('OPPAY', 1);
 
     $merchantOptions = $this->builder->withOppay(feePayer: OppayFeePayer::MERCHANT)->options();
@@ -456,8 +491,42 @@ test('MPGBuilder → 啟用 B2C 超商大宗寄倉', function () {
     expect($options->toArray()['TradeInfo'])->toHaveKey('LgsType', 'B2C');
 });
 
+test('MPGBuilder → 訂單品項名稱與編號皆為必填', function (string $name, string $orderNo) {
+    $this->builder->withItem($name, 100, ItemType::PRODUCT, $orderNo);
+})->with([
+    [' ', 'Item001'],
+    ['測試商品', ''],
+])->throws(InvalidArgumentException::class);
+
+test('MPGBuilder → 批次新增品項不可缺少名稱或編號', function (string $missing) {
+    $item = ['name' => '商品', 'amount' => 100, 'type' => ItemType::PRODUCT, 'orderNo' => 'Item001'];
+    unset($item[$missing]);
+
+    $this->builder->withItems([$item]);
+})->with(['name', 'orderNo'])->throws(InvalidArgumentException::class, '訂單品項名稱與品項編號皆為必填');
+
+test('MPGBuilder → 單筆與批次新增的訂單品項編號不可重複', function () {
+    $this->builder
+        ->withAmount(150)
+        ->withItem('商品 A', 100, ItemType::PRODUCT, 'Item001')
+        ->withItems([
+            ['name' => '商品 B', 'amount' => 50, 'type' => ItemType::PRODUCT, 'orderNo' => 'Item001'],
+        ])
+        ->options()->toArray();
+})->throws(InvalidArgumentException::class, 'ItemOrderNo');
+
+test('MPGBuilder → 訂單品項金額總和須符合訂單金額', function () {
+    $this->builder
+        ->withItem('商品 A', 100, ItemType::PRODUCT, 'Item001')
+        ->withItem('商品 B', 50, ItemType::PRODUCT, 'Item002')
+        ->withAmount(100)
+        ->options()->toArray();
+})->throws(InvalidArgumentException::class, 'Amt');
+
 test('MPGBuilder → LINE Pay 訂單可同時包含一般商品、定率與定額活動商品', function () {
     $options = $this->builder
+        ->withAmount(300)
+        ->withLinePay()
         ->withItem('一般商品', 100, ItemType::PRODUCT, 'Item001')
         ->withItem('定率商品', 100, ItemType::PRODUCT, 'Item002', linePayActiveCode: 'Campaign001', linePayActiveAmount: 100)
         ->withItems([

@@ -5,6 +5,7 @@ namespace Ycs77\NewebPay\Options\Trade;
 use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Support\Arr;
+use InvalidArgumentException;
 use Ycs77\NewebPay\Enums\AfteeInst;
 use Ycs77\NewebPay\Enums\AtmBank;
 use Ycs77\NewebPay\Enums\AtmSourceType;
@@ -147,6 +148,8 @@ final class MPGOptions extends Options
 
     public function toArray()
     {
+        $this->validateOrderDetail();
+
         $tradeData = [
             'MerchantID' => $this->merchantId,
             'RespondType' => 'JSON',
@@ -232,13 +235,9 @@ final class MPGOptions extends Options
         if ($this->atmTransfer) {
             $tradeData['VACC'] = 1;
         }
-        if ($this->bank instanceof AtmBank &&
-            $this->bank !== AtmBank::ALL ||
-            is_array($this->bank)
-        ) {
-            $tradeData['BankType'] = collect($this->bank)
-                ->map(fn (AtmBank $inst) => $inst->value)
-                ->join(',');
+        $banks = Arr::wrap($this->bank);
+        if ($banks !== [] && ! in_array(AtmBank::ALL, $banks, true)) {
+            $tradeData['BankType'] = implode(',', array_column($banks, 'value'));
         }
         if ($this->nationalTravelCard) {
             $tradeData['NTCB'] = 1;
@@ -299,14 +298,10 @@ final class MPGOptions extends Options
 
         // BNPL 先買後付
         if ($this->aftee) {
-            if (($this->afteeInstallment instanceof AfteeInst &&
-                $this->afteeInstallment !== AfteeInst::NONE) ||
-                (is_array($this->afteeInstallment) && $this->afteeInstallment !== [])
-            ) {
+            $installments = Arr::wrap($this->afteeInstallment);
+            if ($installments !== [] && ! in_array(AfteeInst::NONE, $installments, true)) {
                 $tradeData['AFTEE'] = 2;
-                $tradeData['AFTEE_Inst'] = collect($this->afteeInstallment)
-                    ->map(fn (AfteeInst $inst) => $inst->value)
-                    ->join(',');
+                $tradeData['AFTEE_Inst'] = implode(',', array_column($installments, 'value'));
             } else {
                 $tradeData['AFTEE'] = 1;
             }
@@ -332,5 +327,32 @@ final class MPGOptions extends Options
             'TradeSha' => '',
             'Version' => $this->version,
         ];
+    }
+
+    private function validateOrderDetail(): void
+    {
+        if ($this->items === []) {
+            if ($this->aftee || $this->oppay instanceof OppayFeePayer) {
+                throw new InvalidArgumentException('啟用 AFTEE 或大哥付你分期時必須提供訂單細項（OrderDetail）。');
+            }
+
+            return;
+        }
+
+        $total = 0;
+        $orderNos = [];
+        foreach ($this->items as $item) {
+            $orderNo = $item['ItemOrderNo'];
+            if (isset($orderNos[$orderNo])) {
+                throw new InvalidArgumentException('訂單品項編號（ItemOrderNo）不可重複。');
+            }
+
+            $orderNos[$orderNo] = true;
+            $total += $item['ItemAmt'];
+        }
+
+        if ($total !== $this->amount) {
+            throw new InvalidArgumentException('訂單品項金額總和必須等於訂單金額（Amt）。');
+        }
     }
 }

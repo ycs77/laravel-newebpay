@@ -124,6 +124,10 @@ final class MPGBuilder extends Builder
         int $linePayActiveAmount = 0,
         int $linePayActiveQuantity = 0,
     ): self {
+        if (trim($name) === '' || trim($orderNo) === '') {
+            throw new InvalidArgumentException('訂單品項名稱與品項編號皆為必填。');
+        }
+
         if ($linePayActiveAmount < 0 || $linePayActiveQuantity < 0) {
             throw new InvalidArgumentException('LINE Pay 活動金額與數量不可小於 0。');
         }
@@ -171,6 +175,10 @@ final class MPGBuilder extends Builder
     public function withItems(array $items): self
     {
         foreach ($items as $item) {
+            if (array_diff_key(['name' => true, 'orderNo' => true], $item)) {
+                throw new InvalidArgumentException('訂單品項名稱與品項編號皆為必填。');
+            }
+
             $this->withItem(
                 name: $item['name'],
                 amount: $item['amount'],
@@ -417,9 +425,15 @@ final class MPGBuilder extends Builder
      * 若未設定此參數，則預設會顯示所有銀行選項。
      *
      * @param  AtmBank|list<AtmBank>  $bank  轉帳銀行
+     *
+     * @throws InvalidArgumentException
      */
     public function withAtmBank(AtmBank|array $bank): self
     {
+        if (is_array($bank) && count($bank) > 1 && in_array(AtmBank::ALL, $bank, true)) {
+            throw new InvalidArgumentException('顯示所有銀行時不可同時指定其他轉帳銀行。');
+        }
+
         $this->options->bank = $bank;
 
         return $this;
@@ -639,12 +653,20 @@ final class MPGBuilder extends Builder
      * @param  bool  $enabled  是否啟用 AFTEE 支付
      * @param  AfteeInst|list<AfteeInst>  $inst  分期設定（需另外申請），使用陣列可開啟多種分期，例如：`[AfteeInst::P3, AfteeInst::P6]`
      * @param  int|DateTimeInterface|null  $expireTime  交易有效時間，建議使用 `Carbon::now()->addMinutes(...)`（亦支援整數分鐘數或 `DateTimeInterface`），有效範圍為 1～24 小時
+     *
+     * @throws InvalidArgumentException
      */
     public function withAftee(
         bool $enabled = true,
         AfteeInst|array $inst = AfteeInst::NONE,
         int|DateTimeInterface|null $expireTime = null,
     ): self {
+        if (is_array($inst) && count($inst) > 1 &&
+            (in_array(AfteeInst::ALL, $inst, true) || in_array(AfteeInst::NONE, $inst, true))
+        ) {
+            throw new InvalidArgumentException('AFTEE 啟用全部分期或不啟用分期時，不可同時指定其他分期期別。');
+        }
+
         $this->options->aftee = $enabled;
         $this->options->afteeInstallment = $inst;
         $this->options->afteeExpireTime = $expireTime;
