@@ -3,6 +3,7 @@
 namespace Ycs77\NewebPay\Options\BNPL;
 
 use Carbon\Carbon;
+use InvalidArgumentException;
 use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Options\Options;
 
@@ -20,6 +21,10 @@ final class RefundOptions extends Options
 
     public function toArray()
     {
+        if (trim($this->reason) === '' || mb_strlen($this->reason, 'UTF-8') > 100) {
+            throw new InvalidArgumentException('退款原因為必填，且不可超過 100 個字。');
+        }
+
         return [
             'UID_' => $this->merchantId,
             'Version_' => '1.1',

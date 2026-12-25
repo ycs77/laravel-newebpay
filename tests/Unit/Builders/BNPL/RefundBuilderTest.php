@@ -23,11 +23,12 @@ beforeEach(function () {
 });
 
 test('BNPL RefundBuilder → 設定 AFTEE、商店訂單編號、金額與原因', function () {
+    $reason = str_repeat('退', 100);
     $options = $this->builder
         ->withAftee()
         ->withOrder('Order001')
         ->withAmount(1050)
-        ->withReason('消費者申請退款')
+        ->withReason($reason)
         ->options();
 
     expect($options->toArray())->toBe([
@@ -38,11 +39,21 @@ test('BNPL RefundBuilder → 設定 AFTEE、商店訂單編號、金額與原因
             'Amt' => 1050,
             'TimeStamp' => Carbon::now()->timestamp,
             'PaymentType' => 'AFTEE',
-            'Reason' => '消費者申請退款',
+            'Reason' => $reason,
         ],
         'RespondType_' => 'JSON',
     ]);
 });
+
+test('BNPL RefundBuilder → 拒絕漏填、空白或超過 100 字的退款原因', function (?string $reason) {
+    $builder = $this->builder->withOppay()->withOrder('Order001')->withAmount(1050);
+
+    if ($reason !== null) {
+        $builder->withReason($reason);
+    }
+
+    $builder->options()->toArray();
+})->with([null, '   ', str_repeat('退', 101)])->throws(InvalidArgumentException::class);
 
 test('BNPL RefundBuilder → 設定 OPPAY、商店訂單編號、金額與原因', function () {
     $options = $this->builder
