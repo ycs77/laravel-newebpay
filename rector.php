@@ -12,7 +12,9 @@ return RectorConfig::configure()
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
+        codingStyle: true,
         privatization: true,
+        carbon: true,
     )
     ->withPhpSets()
     ->withSkip([
