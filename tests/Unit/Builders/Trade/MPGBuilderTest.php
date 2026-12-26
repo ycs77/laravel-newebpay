@@ -394,10 +394,10 @@ test('MPGBuilder → 電子支付 QR Code 模式', function () {
     expect($options->toArray()['TradeInfo'])->toHaveKey('WalletDisplayMode', 1);
 });
 
-test('MPGBuilder → 啟用 BitoPay', function () {
-    $options = $this->builder->withBitoPay()->options();
+test('MPGBuilder → 啟用 BitoPro', function () {
+    $options = $this->builder->withBitoPro()->options();
 
-    expect($options->toArray()['TradeInfo'])->toHaveKey('BITOPAY', 1);
+    expect($options->toArray()['TradeInfo'])->toHaveKey('BITOPRO', 1);
 });
 
 test('MPGBuilder → 啟用簡單付微信支付', function () {

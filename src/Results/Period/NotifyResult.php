@@ -57,7 +57,7 @@ class NotifyResult extends BaseResult
     /**
      * 銀行回應碼
      *
-     * 00 代表刷卡成功，其餘為刷卡失敗。
+     * 00 及 0000 都代表刷卡成功，其餘為刷卡失敗。
      */
     public function respondCode(): ?string
     {

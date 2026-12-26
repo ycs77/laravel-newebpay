@@ -14,9 +14,10 @@
 
 ### ReturnURL 與 NotifyURL 觸發時機與建議用途
 
-- **即時支付**（信用卡、電子錢包、BNPL、WebATM）：付款完成後可跳轉回 `ReturnURL`，也會發送幕後通知至 `NotifyURL`。
+- **即時支付**（信用卡、電子錢包、BNPL、WebATM）：付款完成後可跳轉回 `ReturnURL`（玉山 Wallet 及台灣 Pay 不支援導頁），並會發送幕後通知至 `NotifyURL`。
 - **非即時支付**（ATM、超商代碼／條碼／取貨付款）：消費者在藍新完成取號後才至實體通路繳費，付款完成只會透過 `NotifyURL` 通知。
-- 一般建議 `ReturnURL` 用於顯示結果畫面或導頁給使用者，`NotifyURL` 用於背景處理訂單狀態更新；實際分工可依啟用的付款方式與專案需求自行調整。
+- **交易結果以 `NotifyURL` 為準**：`ReturnURL` 屬於前景導頁，可能因消費者關閉瀏覽器或網路中斷而未送達，不可只憑 `ReturnURL` 判定交易成立；`NotifyURL` 由藍新在背景發送並具備重試機制，用於處理訂單狀態更新與帳務，`ReturnURL` 僅用於顯示結果畫面或導頁給使用者。
+- `ReturnURL` 與 `NotifyURL` 不可設成相同網址，否則即時支付會重複收到兩次通知而造成誤判。
 
 ### 雜湊驗證與交易狀態可信來源
 
@@ -33,8 +34,9 @@
 
 讀取特定付款方式的細節物件前，先呼叫對應的 `has*()` 判斷：
 
-- `PaymentResult`：`hasCredit()` -> `credit()`、`hasAtm()` -> `atm()`、`hasStoreCode()` -> `storeCode()`、`hasStoreBarcode()` -> `storeBarcode()`、`hasLgs()` -> `lgs()`、`hasEzPay()` -> `ezPay()`、`hasEsunWallet()` -> `esunWallet()`、`hasTaiwanPay()` -> `taiwanPay()`、`hasBitoPay()` -> `bitoPay()`、`hasBNPL()` -> `BNPL()`。
+- `PaymentResult`：`hasCredit()` -> `credit()`、`hasAtm()` -> `atm()`、`hasStoreCode()` -> `storeCode()`、`hasStoreBarcode()` -> `storeBarcode()`、`hasLgs()` -> `lgs()`、`hasEzPay()` -> `ezPay()`、`hasEsunWallet()` -> `esunWallet()`、`hasTaiwanPay()` -> `taiwanPay()`、`hasBitoPro()` -> `bitoPro()`、`hasBNPL()` -> `BNPL()`。
   - `CreditResult` 包含 `cardBank()`（`?string`，發卡行）、`authBank()`（`AuthBank`）、`paymentMethod()`（`CreditPaymentMethod`）及分期／紅利／DCC 欄位。
+  - `BNPLResult` 包含 `inst()`、`payAmt()` 與 `tradeStatus()`（`TradeStatus` Enum：`UNPAID` 未付款、`PAID` 付款成功、`FAILED` 付款失敗）。BNPL 交易轉人工審核時，`ReturnURL` 會回傳 `SUCCESS`（`isSuccess()` 為 `true`）但尚未付款，必須以 `tradeStatus()` 判斷實際狀態；`NotifyURL` 不會發送待付款通知，需等審核完成後才會通知結果。
 - `CustomerResult`：`expireDate()` 只表示繳費截止日期（`?Carbon`，時間固定為 `00:00:00`），實際截止時間另讀 `expireTime()`（`?Carbon`，支援 `H:i:s` 與 `His`），搭配 `hasAtm()`、`hasStoreCode()`、`hasStoreBarcode()`、`hasLgs()`。
 - `QueryResult`：
   - `isSuccess()` 代表**查詢 API 請求成功**，不代表該筆交易已付款；請以 `tradeStatus()`（`TradeStatus` Enum，例如 `$result->tradeStatus() === TradeStatus::PAID`）判斷實際付款狀態。
@@ -50,7 +52,7 @@
 - 定期定額 Result（日期與時間 getter 皆回傳 `Carbon` / `?Carbon`）：
   - `periodNotify()` 先用 `instanceof CreateResult` 區分建立委託與每期授權。建立結果也可能從 `ReturnURL` 收到，避免重複處理。每期通知先判斷 `isFail()`，失敗時讀 `status()` 和 `message()`，不要假設有授權碼。
   - `Period\CreateResult`：不授權模式（模式 3）建立時不會回傳刷卡欄位，`authTime()`、`tradeNo()`、`cardNo()`、`authCode()`、`respondCode()`、`authBank()`、`paymentMethod()` 皆為可空。
-  - `Period\NotifyResult`：`orderNo()` 讀原始商店訂單編號（`MerchantOrderNo`），`periodOrderNo()` 讀每期自訂單號（`OrderNo`），`respondCode()` 讀銀行回應碼（`'00'` 代表成功）。授權失敗時可能只收到部分欄位，所有 `Result` 欄位的 getter 都可回傳 `null`。日期用 `?->`，金額及期數用 `=== null` 區分缺值與零。
+  - `Period\NotifyResult`：`orderNo()` 讀原始商店訂單編號（`MerchantOrderNo`），`periodOrderNo()` 讀每期自訂單號（`OrderNo`），`respondCode()` 讀銀行回應碼（`'00'` 與 `'0000'` 都代表刷卡成功）。授權失敗時可能只收到部分欄位，所有 `Result` 欄位的 getter 都可回傳 `null`。日期用 `?->`，金額及期數用 `=== null` 區分缺值與零。
   - `Period\QueryResult`（`period()->query()->send()`）：`isSuccess()` 僅代表**查詢 API 請求成功**，請以 `periodStatus()`（`PeriodQueryStatus` Enum：`PENDING`、`ACTIVE`、`FAILED`、`TERMINATED`、`EXPIRED`、`SUSPENDED`）判斷委託單狀態。
   - `Period\AlterResult`（`period()->alter()->send()`）：`periodAmount()`、`newNextAmount()` 與 `notifyUrl()` 將未修改的 `"-"` 轉為 `null`。`creditExpiredAt()` 可能仍是修改前的到期年月。
   - `Period\CardUpdateNotifyResult`（`periodCardUpdateNotify($request)`，**尚未經藍新實測**）：由申請 CAU 時登記的固定網址接收，並非 `withNotifyUrl()`。目前依定期定額通知慣例推測從 POST `Period` 解密並核對商店代號、將 `scheduleDates` 視為逗號分隔日期；向藍新確認傳輸格式、來源驗證與回覆要求前，不可據此異動正式訂閱。此結果沒有 `isSuccess()`，僅 `cardStatus() === PeriodCardStatus::ACTIVE` 代表可正常扣款，`CARD_NOT_ALLOWED` 或未知狀態（`null`）皆不可當作續卡成功（中文名稱讀 `cardStatus()?->label()`）。`creditExpiredAt()` 與 `nextAuthDate()` 皆可為 `null`；`scheduleDates()` 回傳日期陣列，原始字串見 `result()['scheduleDates']`。

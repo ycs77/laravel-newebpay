@@ -2,6 +2,7 @@
 
 namespace Ycs77\NewebPay\Results\Trade;
 
+use Ycs77\NewebPay\Enums\TradeStatus;
 use Ycs77\NewebPay\Results\Result;
 
 class BNPLResult extends Result
@@ -25,6 +26,16 @@ class BNPLResult extends Result
     }
 
     /**
+     * 支付狀態
+     *
+     * 轉人工審核時，ReturnURL 回傳未付款（0），審核完成後才會收到 NotifyURL 通知。
+     */
+    public function tradeStatus(): TradeStatus
+    {
+        return TradeStatus::from((int) $this->data['TradeStatus']);
+    }
+
+    /**
      * Define the allowed data keys.
      */
     protected function allowedDataKeys(): array
@@ -32,6 +43,7 @@ class BNPLResult extends Result
         return [
             'Inst',
             'PayAmt',
+            'TradeStatus',
         ];
     }
 }

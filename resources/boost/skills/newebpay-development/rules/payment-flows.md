@@ -33,6 +33,7 @@ Route::post('/pay', function () {
 - `with3DSecure(bool $enabled = true)`：要求使用 3D 安全驗證（商店已開通 Passkey 時優先使用 Passkey）。未呼叫或傳 `false` 時依藍新後台設定；呼叫此方法不會自動啟用 `withCredit()`。啟用時請同時設定 `ReturnURL` 與 `NotifyURL`。
 - `withCreditRemember(string $identifier, ?CreditRememberDemand $demand = null)`：啟用記憶卡號（`TokenTerm`，最多 20 字元，限英數字及 `.`、`_`、`@`、`-`；同一商店同一付款人沿用相同識別碼，不同商店不可共用）。
   - 搭配 `withEmail()` 且未呼叫 `disableEmailModify()` 時，付款人可一併記憶信箱；呼叫 `disableEmailModify()` 只隱藏記憶信箱，不影響記憶卡號。
+  - 商店已啟用 Passkey 且付款頁包含持卡人姓名與電話欄位時，付款人同意且交易成功後會一併記憶姓名與電話；後續使用相同 `TokenTerm` 交易且付款頁需填寫相關欄位時，會自動帶入部分遮罩後的資料。
   - `$demand` 預設 `EXPIRATION_DATE_AND_CVC`；銀聯卡與美國運通卡僅支援 `EXPIRATION_DATE_AND_CVC` 與 `CVC`。
 
 ### ATM／WebATM／智慧 ATM 2.0
@@ -48,7 +49,7 @@ Route::post('/pay', function () {
 ### 行動支付、電子錢包、加密貨幣與超商
 
 - 行動支付與其他卡片：`withApplePay()`、`withGooglePay()`、`withSamsungPay()`、`withUnionPay()`、`withAmericanExpress()`、`withNationalTravelCard(NTCBLocate $locate, string $startDate, string $endDate)`。
-- 電子錢包：`withLinePay(bool $enabled = true, ?string $imageUrl = null)`（`imageUrl` 支援 JPG/PNG，建議 84x84）、`withEsunWallet()`、`withTaiwanPay()`、`withTwqr(bool $enabled = true, ?int $lifetime = null)`（`lifetime` 單位秒，預設 300，上限 2,678,400）、`withEzPayWeChat()`、`withEzPayAlipay()`、`withBitoPay()`。
+- 電子錢包：`withLinePay(bool $enabled = true, ?string $imageUrl = null)`（`imageUrl` 支援 JPG/PNG，建議 84x84）、`withEsunWallet()`、`withTaiwanPay()`、`withTwqr(bool $enabled = true, ?int $lifetime = null)`（`lifetime` 單位秒，預設 300，上限 2,678,400）、`withEzPayWeChat()`、`withEzPayAlipay()`、`withBitoPro()`。
 - `withWalletQRCode()`：讓 LINE Pay、玉山 Wallet、台灣 Pay 在所有裝置固定顯示 QR Code（各錢包仍須另行啟用）。
 - 超商與物流：`withCvsCode()`、`withBarcode()`、`withLogisticsPayment(CVSCOM $cvscom)`、`withLogisticsType(LgsType $type)`。
 
@@ -95,7 +96,7 @@ Route::post('/pay', function () {
 
 ## 3. 信用卡定期定額委託（`NewebPay::period()`）
 
-- **建立委託**（透過 `submit()` 回傳自動送出 HTML 表單 `Response`）：設定 `withOrder()`、`withAmount()`、`withItemDescription()`、`withEmail()`、`withReturnUrl()`、`withNotifyUrl()`、擇一週期（`everyFewDays(2..999)`、`weekly(1..7)`、`monthly(1..31)`、`yearly($month, $day)`）、期數（`times(1..99)` 或已申請 CAU 服務時使用 `unlimitedTimes()` 送 `NE`），以及選用的授權起始方式（`startWithTenDollarAuth()`、`startWithImmediateAuth()` 或 `startWithoutAuth()`；`firstChargeAt($y, $m, $d)` 僅適用於 `everyFewDays()` 搭配 `startWithoutAuth()`）。語系僅支援繁中（預設省略）與 `LangType::EN`（全站預設 `LangType::JP` 時會略過並改用繁中，明確呼叫 `withLang(LangType::JP)` 則拋出 `InvalidArgumentException`）；定期定額不支援銀聯卡。
+- **建立委託**（透過 `submit()` 回傳自動送出 HTML 表單 `Response`）：設定 `withOrder()`、`withAmount()`、`withItemDescription()`、`withEmail()`、`withReturnUrl()`、`withNotifyUrl()`、擇一週期（`everyFewDays(2..999)`、`weekly(1..7)`、`monthly(1..31)`、`yearly($month, $day)`）、期數（`times(1..99)` 或已申請 CAU 服務時使用 `unlimitedTimes()` 送 `NE`），以及選用的授權起始方式（`startWithTenDollarAuth()`、`startWithImmediateAuth()` 或 `startWithoutAuth()`；`firstChargeAt($y, $m, $d)` 僅適用於 `everyFewDays()` 搭配 `startWithoutAuth()`）。設定 `yearly(2, 29)` 時，藍新會檢核當年度是否有 2/29（無則回傳 `PER10019`），建立成功後僅在有 2/29 的年份扣款，非閏年不會順延或提前。語系僅支援繁中（預設省略）與 `LangType::EN`（全站預設 `LangType::JP` 時會略過並改用繁中，明確呼叫 `withLang(LangType::JP)` 則拋出 `InvalidArgumentException`）；定期定額不支援銀聯卡。
 - **CAU 續卡與停卡**：使用申請時登記的固定網址，不是 `withNotifyUrl()`。解析方式與實測限制見 `results-and-callbacks.md`。
 - **查詢委託單**（HTTP API）：`NewebPay::period()->query()->withOrder($no)->withPeriod($periodNo)->send()`。
 - **修改委託狀態**（HTTP API）：`NewebPay::period()->alterStatus()->withOrder($no)->withPeriod($periodNo)->terminate()|suspend()|resume()`；終止後不可再恢復。有指定首期授權日時，在授權日當天結束前僅能終止，隔日起才可暫停、啟用或修改內容。

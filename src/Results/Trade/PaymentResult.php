@@ -19,6 +19,7 @@ class PaymentResult extends BaseResult
      *
      * 1. 若交易成功，則回傳 SUCCESS。
      * 2. 若交易失敗，則回傳錯誤代碼。
+     * 3. BNPL 轉人工審核時，ReturnURL 仍回傳 SUCCESS，實際付款狀態請以 BNPL()->tradeStatus() 判斷。
      */
     public function status(): string
     {
@@ -117,11 +118,11 @@ class PaymentResult extends BaseResult
     }
 
     /**
-     * 是否為 BitoPay 付款
+     * 是否為 BitoPro 付款
      */
-    public function hasBitoPay(): bool
+    public function hasBitoPro(): bool
     {
-        return $this->hasPaymentType(PaymentType::BITOPAY);
+        return $this->hasPaymentType(PaymentType::BITOPRO);
     }
 
     /**
@@ -237,11 +238,11 @@ class PaymentResult extends BaseResult
     }
 
     /**
-     * BitoPay 回傳
+     * BitoPro 回傳
      */
-    public function bitoPay(): BitoPayResult
+    public function bitoPro(): BitoProResult
     {
-        return new BitoPayResult($this->result);
+        return new BitoProResult($this->result);
     }
 
     /**

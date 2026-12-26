@@ -162,11 +162,12 @@ Route::post('/pay', function () {
         ->withEmail('test@example.com')   // 付款人信箱
         ->withCredit()                    // 啟用信用卡付款
         ->withReturnUrl('/pay/callback')  // 支付完成返回網址 (Callback)
+        ->withNotifyUrl('/pay/notify')    // 支付通知網址 (Notify)
         ->submit();
 });
 ```
 
-付款完成後，藍新金流會將結果回傳到指定的網址。信用卡之類可以直接跳轉回網站的付款方式，設定 callback：
+付款完成後，藍新金流會將結果回傳到指定的網址。交易結果以背景通知（notify）為準，callback 只負責導回網站並顯示訊息給用戶：
 
 ```php
 use Illuminate\Http\Request;
@@ -181,25 +182,35 @@ Route::post('/pay/callback', function (Request $request) {
             ->with('error', $result->message());
     }
 
-    // 訂單付款成功，處理訂單邏輯...
-
     return redirect()
         ->to('/pay')
         ->with('success', '付款成功');
 });
+
+Route::post('/pay/notify', function (Request $request) {
+    $result = NewebPay::result($request);
+
+    if ($result->isFail()) {
+        // 交易失敗，紀錄錯誤訊息...
+        return;
+    }
+
+    // 訂單付款成功，處理訂單邏輯...
+});
 ```
 
-然後把這個路徑在 `bootstrap/app.php` 中排除 CSRF 檢查：
+然後把這兩個路徑在 `bootstrap/app.php` 中排除 CSRF 檢查：
 
 ```php
 ->withMiddleware(function (Middleware $middleware): void {
     $middleware->preventRequestForgery(except: [
         '/pay/callback',
+        '/pay/notify',
     ]);
 })
 ```
 
-這樣就完成一個最基本的信用卡付款流程了。想開啟更多付款方式，請參考[付款方式](#付款方式)；callback 與 notify 的完整設定，請參考[接收付款結果](#接收付款結果)。
+這樣就完成一個最基本的信用卡付款流程了。想開啟更多付款方式，請參考[付款方式](#付款方式)；callback 與 notify 的詳細說明，請參考[接收付款結果](#接收付款結果)。
 
 ### 付款方式
 
@@ -275,7 +286,7 @@ NewebPay::payment()
     ->withCreditRemember('member001')
     ->submit();
 
-// 僅允許記憶卡號，禁止修改信箱
+// 停用記憶信箱，禁止修改信箱
 NewebPay::payment()
     ...
     ->withEmail('john@example.com')
@@ -284,7 +295,7 @@ NewebPay::payment()
     ->submit();
 ```
 
-付款人勾選記憶信箱且交易成功後，藍新會記住付款頁最後使用的信箱。呼叫 `disableEmailModify()` 會隱藏記憶信箱選項，不會變更已記憶的信箱。
+付款人勾選記憶信箱且交易成功後，藍新會記住付款頁最後使用的信箱。呼叫 `disableEmailModify()` 會隱藏記憶信箱選項，不會變更已記憶的信箱。若商店已啟用 Passkey 且付款頁包含持卡人姓名與電話欄位，付款人同意且交易成功後也會一併記憶姓名與電話；後續使用相同 `TokenTerm` 交易且付款頁需填寫相關欄位時，會自動帶入部分遮罩後的資料。
 
 同一位付款人再次結帳時，請傳入相同的識別碼（`TokenTerm`）。藍新會帶入遮罩後的卡號，若允許修改信箱，也會帶入已記憶的遮罩信箱。識別碼最多 20 個字元，限英文字母、數字、`.`、`_`、`@`、`-`。同一藍新會員旗下的不同商店不可共用識別碼。
 
@@ -510,13 +521,13 @@ LINE Pay 加贈點數活動-定額合作，指定符合活動的組合數量：
 - **linePayActiveAmount**: 定率合作的銷售金額，預設為 `0`。
 - **linePayActiveQuantity**: 定額合作的組合數量，預設為 `0`。
 
-#### BitoPay
+#### BitoPro
 
-啟用 BitoPay 功能，支援泰達幣（USDT）、USD Coin（USDC）：
+啟用 BitoPro 功能，支援泰達幣（USDT）、USD Coin（USDC）：
 
 ```php
 NewebPay::payment()
-    ->withBitoPay()
+    ->withBitoPro()
     ->submit();
 ```
 
@@ -704,9 +715,9 @@ NewebPay::payment()
 - **即時支付**（可直接在 MPG 頁面完成支付）：包含信用卡、電子錢包、BNPL、以及 WebATM，消費者可直接於 MPG 頁面完成付款行為。
 - **非即時支付**（需至超商或實體 ATM 完成支付）：超商代碼、超商條碼、超商取貨付款、以及 ATM 轉帳，消費者於 MPG 頁面完成取號後，需要另外至超商或是實體 ATM 完成付款行為。
 
-如果只啟用了即時支付的付款方式，則只需要設定 callback；如果只啟用了非即時支付的付款方式，則只需要設定 notify。
+無論是即時支付或非即時支付，**交易結果都應以 `NotifyURL` 為準**。`ReturnURL` 屬於前景導頁，可能因消費者關閉瀏覽器或網路中斷而沒有送達，不可只憑 `ReturnURL` 判定交易成立；`NotifyURL` 由藍新在背景發送並具備重試機制，所有付款方式都應設定 `NotifyURL` 來處理訂單狀態與帳務邏輯。
 
-如果同時設定了 callback 和 notify，進行部分交易時兩個 API 都會發送訊息，這時就要各司其職：callback 只設定返回給用戶的訊息，而 notify 只負責處理交易的邏輯。
+`ReturnURL` 與 `NotifyURL` **不可設成相同網址**，否則即時支付交易會重複收到兩次通知而造成誤判。兩者應各司其職：`ReturnURL`（callback）只負責導頁與顯示訊息給用戶，`NotifyURL`（notify）負責處理實際的交易與訂單邏輯。
 
 ```php
 NewebPay::payment()
@@ -726,6 +737,7 @@ NewebPay::payment()
 
 ```php
 use Illuminate\Http\Request;
+use Ycs77\NewebPay\Enums\TradeStatus;
 use Ycs77\NewebPay\Facades\NewebPay;
 
 Route::post('/pay/callback', function (Request $request) {
@@ -737,6 +749,12 @@ Route::post('/pay/callback', function (Request $request) {
             ->with('error', $result->message());
     }
 
+    if ($result->hasBNPL() && $result->BNPL()->tradeStatus() === TradeStatus::UNPAID) {
+        return redirect()
+            ->to('/pay')
+            ->with('info', '付款審核中');
+    }
+
     return redirect()
         ->to('/pay')
         ->with('success', '付款成功');
@@ -745,7 +763,7 @@ Route::post('/pay/callback', function (Request $request) {
 
 #### 背景支付通知
 
-ATM、超商等取號付款方式，付款完成是只會透過幕後通知的，用 notify 處理交易邏輯：
+所有付款方式的交易結果皆由藍新透過幕後通知發送（非即時支付須待繳費且銀行銷帳完成後才會通知），請在 notify 處理實際的交易與訂單邏輯。藍新只認定 HTTP 200 為通知成功，重試三次仍未收到即視為通知失敗：
 
 ```php
 use Illuminate\Http\Request;
@@ -783,7 +801,7 @@ Route::post('/pay/notify', function (Request $request) {
 ```php
 $result = NewebPay::result($request);
 $result->status()       // 交易狀態：'SUCCESS' 或錯誤代碼
-$result->isSuccess()    // 交易是否成功
+$result->isSuccess()    // 交易是否成功（BNPL 需另看 $result->BNPL()->tradeStatus()）
 $result->isFail()       // 交易是否失敗
 $result->message()      // 交易狀態描述：'授權成功'
 $result->result()       // 回傳參數 (陣列)
@@ -909,16 +927,16 @@ if ($result->hasTaiwanPay()) {
 }
 ```
 
-取得 BitoPay 回傳的詳細資訊：
+取得 BitoPro 回傳的詳細資訊：
 
 ```php
-if ($result->hasBitoPay()) {
-    $bitoPay = $result->bitoPay();
-    $bitoPay->payAmt()                   // 實際付款金額
-    $bitoPay->cryptoCurrency()           // 加密貨幣代號：CryptoCurrency::USDT 或 CryptoCurrency::USDC
-    $bitoPay->cryptoCurrency()->label()  // 加密貨幣名稱
-    $bitoPay->cryptoAmount()             // 加密貨幣數量（字串）
-    $bitoPay->cryptoRate()               // 加密貨幣匯率（字串）
+if ($result->hasBitoPro()) {
+    $bitoPro = $result->bitoPro();
+    $bitoPro->payAmt()                   // 實際付款金額
+    $bitoPro->cryptoCurrency()           // 加密貨幣代號：CryptoCurrency::USDT 或 CryptoCurrency::USDC
+    $bitoPro->cryptoCurrency()->label()  // 加密貨幣名稱
+    $bitoPro->cryptoAmount()             // 加密貨幣數量（字串）
+    $bitoPro->cryptoRate()               // 加密貨幣匯率（字串）
 }
 ```
 
@@ -927,13 +945,15 @@ if ($result->hasBitoPay()) {
 ```php
 if ($result->hasBNPL()) {
     $bnpl = $result->BNPL();
-    $bnpl->inst()    // 分期期別：3（一次付清為 0）
-    $bnpl->payAmt()  // 實際付款金額：3000
+    $bnpl->inst()         // 分期期別：3（一次付清為 0）
+    $bnpl->payAmt()       // 實際付款金額：3000
+    $bnpl->tradeStatus()  // 支付狀態：TradeStatus::UNPAID（未付款）、TradeStatus::PAID（付款成功）、TradeStatus::FAILED（付款失敗）
 }
 ```
 
 > [!NOTE]
-> 使用 AFTEE 一般支付（未設定 `inst`），或 OPPAY 預設的消費者負擔手續費時，付款回傳與交易查詢的 `inst()` 都會固定回傳 `0`，即使消費者在 OPPAY 選了分期也一樣。只有 AFTEE 啟用分期，或 OPPAY 設為商店負擔手續費（`OppayFeePayer::MERCHANT`）時，才會回傳實際期數（一次付清為 `0`）。
+> - BNPL 交易轉人工審核時，`ReturnURL` 會回傳 `SUCCESS`（`$result->isSuccess()` 為 `true`），但此時尚未付款，必須以 `$bnpl->tradeStatus()` 判斷實際狀態。`NotifyURL` 不會發送待付款通知，需等審核完成後才會通知結果。
+> - 使用 AFTEE 一般支付（未設定 `inst`），或 OPPAY 預設的消費者負擔手續費時，付款回傳與交易查詢的 `inst()` 都會固定回傳 `0`，即使消費者在 OPPAY 選了分期也一樣。只有 AFTEE 啟用分期，或 OPPAY 設為商店負擔手續費（`OppayFeePayer::MERCHANT`）時，才會回傳實際期數（一次付清為 `0`）。
 
 ### ATM/超商取號
 
@@ -1410,6 +1430,8 @@ NewebPay::period()
     ->submit();
 ```
 
+若設定為閏日 `yearly(2, 29)`，建立委託時藍新會檢核當年度是否有 2/29，沒有就會回傳 `PER10019`；建立成功後只在有 2/29 的年份扣款，非閏年不會順延或提前。
+
 ### 授權期數
 
 `times()` 可設定 1～99 期。以下為每月 4 日授權，共授權 6 次，為期 6 個月：
@@ -1553,7 +1575,7 @@ Route::post('/pay/period/notify', function (Request $request) {
     $result->merchantID()          // 藍新金流商店代號：'TestMerchantID1234'
     $result->orderNo()             // 商店訂單編號：'Order001'
     $result->periodOrderNo()       // 每期授權自訂單號：'Order001_2'
-    $result->respondCode()         // 銀行回應碼：'00'
+    $result->respondCode()         // 銀行回應碼：'00' 或 '0000' 代表刷卡成功
     $result->tradeNo()             // 藍新金流交易序號：'23061500000000000'
     $result->periodNo()            // 委託單號：'20200101000000001'
     $result->authAmount()          // 委託單本期授權金額：300
@@ -1587,7 +1609,7 @@ Route::post('/pay/period/notify', function (Request $request) {
 商店啟用 CAU（卡號更新服務）後，當持卡人卡片到期續卡或停卡時，藍新會通知申請 CAU 時登記的固定網址（這個網址不是 `withNotifyUrl()` 設定的每期授權通知網址）。
 
 > [!WARNING]
-> **尚未經藍新實測**：藍新手冊（NDNP-1.0.8）未完整定義 CAU 通知的傳輸與驗證規格。此方法目前依定期定額通知慣例推測，從 POST 表單的 `Period` 解密並核對商店代號，將 `scheduleDates` 視為逗號分隔的日期。在向藍新確認實際傳輸格式、來源驗證與回覆要求前，請勿直接據此異動正式環境的訂閱狀態。
+> **尚未經藍新實測**：藍新手冊（NDNP-1.0.9）未完整定義 CAU 通知的傳輸與驗證規格。此方法目前依定期定額通知慣例推測，從 POST 表單的 `Period` 解密並核對商店代號，將 `scheduleDates` 視為逗號分隔的日期。在向藍新確認實際傳輸格式、來源驗證與回覆要求前，請勿直接據此異動正式環境的訂閱狀態。
 
 ```php
 use Illuminate\Http\Request;
@@ -1907,8 +1929,8 @@ dd($result->toArray()); // 查看回應資料
 
 當前參考文件版本：
 
-- 線上交易─幕前支付技術串接手冊 NDNF-1.2.5 (2026/09/01)
-- 信用卡定期定額串接技術手冊 NDNP-1.0.8 (2026/08/19)
+- 線上交易─幕前支付技術串接手冊 NDNF-1.2.6 (2026/10/01)
+- 信用卡定期定額串接技術手冊 NDNP-1.0.9 (2026/11/09)
 
 ## 相關專案
 

@@ -275,6 +275,14 @@ test('QueryResult → 解析支付寶與微信支付電子錢包查詢', functio
     '微信支付' => [PaymentType::EZPWECHAT, 'EZWECHAT'],
 ]);
 
+test('QueryResult → 解析 BitoPro 付款查詢', function () {
+    $result = makeQueryResult(['PaymentType' => 'BITOPRO']);
+
+    expect($result->paymentType())->toBe(PaymentType::BITOPRO)
+        ->and($result->paymentType()->label())->toBe('BitoPro')
+        ->and($result->hasDigitalWallet())->toBeFalse();
+});
+
 test('QueryResult → 解析 AFTEE 先買後付查詢', function () {
     $result = makeQueryResult([
         'PaymentType' => PaymentType::AFTEE->value,

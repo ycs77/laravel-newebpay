@@ -12,6 +12,7 @@ use Ycs77\NewebPay\Enums\LgsTradeType;
 use Ycs77\NewebPay\Enums\LgsType;
 use Ycs77\NewebPay\Enums\PaymentType;
 use Ycs77\NewebPay\Enums\TokenUseStatus;
+use Ycs77\NewebPay\Enums\TradeStatus;
 use Ycs77\NewebPay\Results\Trade\PaymentResult;
 
 function makePaymentResult(string $message, array $fields, bool $withTradeSha = true): PaymentResult
@@ -265,25 +266,25 @@ test('PaymentResult → 解析台灣 Pay 付款', function () {
     expect($taiwanPay->payAmt())->toBe(120);
 });
 
-test('PaymentResult → 解析 BitoPay 付款', function () {
+test('PaymentResult → 解析 BitoPro 付款', function () {
     $result = makePaymentResult('付款成功', [
         'EscrowBank' => '-',
-        'PaymentType' => 'BITOPAY',
+        'PaymentType' => 'BITOPRO',
         'PayAmt' => 120,
         'CryptoCurrency' => 'USDT',
         'CryptoAmount' => '3.75',
         'CryptoRate' => '32.0',
     ]);
 
-    $bitoPay = $result->bitoPay();
+    $bitoPro = $result->bitoPro();
 
-    expect($result->paymentType())->toBe(PaymentType::BITOPAY);
-    expect($result->hasBitoPay())->toBeTrue();
-    expect($bitoPay->payAmt())->toBe(120);
-    expect($bitoPay->cryptoCurrency())->toBe(CryptoCurrency::USDT);
-    expect($bitoPay->cryptoCurrency()->label())->toBe('泰達幣');
-    expect($bitoPay->cryptoAmount())->toBe('3.75');
-    expect($bitoPay->cryptoRate())->toBe('32.0');
+    expect($result->paymentType())->toBe(PaymentType::BITOPRO);
+    expect($result->hasBitoPro())->toBeTrue();
+    expect($bitoPro->payAmt())->toBe(120);
+    expect($bitoPro->cryptoCurrency())->toBe(CryptoCurrency::USDT);
+    expect($bitoPro->cryptoCurrency()->label())->toBe('泰達幣');
+    expect($bitoPro->cryptoAmount())->toBe('3.75');
+    expect($bitoPro->cryptoRate())->toBe('32.0');
 });
 
 test('PaymentResult → 解析 AFTEE 先享後付付款', function () {
@@ -292,6 +293,7 @@ test('PaymentResult → 解析 AFTEE 先享後付付款', function () {
         'PaymentType' => 'AFTEE',
         'Inst' => 3,
         'PayAmt' => 3000,
+        'TradeStatus' => 1,
     ]);
 
     $bnpl = $result->BNPL();
@@ -299,7 +301,19 @@ test('PaymentResult → 解析 AFTEE 先享後付付款', function () {
     expect($result->paymentType())->toBe(PaymentType::AFTEE)
         ->and($result->hasBNPL())->toBeTrue()
         ->and($bnpl->inst())->toBe(3)
-        ->and($bnpl->payAmt())->toBe(3000);
+        ->and($bnpl->payAmt())->toBe(3000)
+        ->and($bnpl->tradeStatus())->toBe(TradeStatus::PAID);
+});
+
+test('PaymentResult → BNPL 轉人工審核時 ReturnURL 回傳成功但尚未付款', function () {
+    $result = makePaymentResult('轉人工審核', [
+        'PaymentType' => 'AFTEE',
+        'TradeStatus' => 0,
+    ]);
+
+    expect($result->status())->toBe('SUCCESS')
+        ->and($result->isSuccess())->toBeTrue()
+        ->and($result->BNPL()->tradeStatus())->toBe(TradeStatus::UNPAID);
 });
 
 test('PaymentResult → 解析 OPPAY 消費者負擔手續費的付款回傳與通知', function (array $fields) {
@@ -315,7 +329,8 @@ test('PaymentResult → 解析 OPPAY 消費者負擔手續費的付款回傳與�
     expect($result->paymentType())->toBe(PaymentType::OPPAY)
         ->and($result->hasBNPL())->toBeTrue()
         ->and($result->BNPL()->inst())->toBe(0)
-        ->and($result->BNPL()->payAmt())->toBe(1050);
+        ->and($result->BNPL()->payAmt())->toBe(1050)
+        ->and($result->BNPL()->tradeStatus())->toBe(TradeStatus::PAID);
 })->with([
     'ReturnURL' => [['InstFirst' => 0, 'InstEach' => 0]],
     'NotifyURL 不含分期金額' => [[]],

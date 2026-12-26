@@ -117,7 +117,7 @@ final class MPGOptions extends Options
 
     public ?WalletDisplayMode $walletDisplayMode = null;
 
-    public bool $bitoPay = false;
+    public bool $bitoPro = false;
 
     public bool $ezPayWeChat = false;
 
@@ -278,8 +278,8 @@ final class MPGOptions extends Options
         if ($this->taiwanPay) {
             $tradeData['TAIWANPAY'] = 1;
         }
-        if ($this->bitoPay) {
-            $tradeData['BITOPAY'] = 1;
+        if ($this->bitoPro) {
+            $tradeData['BITOPRO'] = 1;
         }
         if ($this->ezPayWeChat) {
             $tradeData['EZPWECHAT'] = 1;

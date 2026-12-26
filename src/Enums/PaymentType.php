@@ -37,8 +37,8 @@ enum PaymentType: string
     /** 大哥付你分期 */
     case OPPAY = 'OPPAY';
 
-    /** BitoPay */
-    case BITOPAY = 'BITOPAY';
+    /** BitoPro */
+    case BITOPRO = 'BITOPRO';
 
     /** TWQR */
     case TWQR = 'TWQR';
@@ -63,7 +63,7 @@ enum PaymentType: string
             self::CVSCOM => '超商取貨付款',
             self::AFTEE => 'AFTEE 先享後付',
             self::OPPAY => '大哥付你分期',
-            self::BITOPAY => 'BitoPay',
+            self::BITOPRO => 'BitoPro',
             self::TWQR => 'TWQR',
             self::EZPALIPAY => '支付寶',
             self::EZPWECHAT => '微信支付',

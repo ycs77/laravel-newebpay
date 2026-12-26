@@ -40,7 +40,7 @@ description: Laravel 藍新金流（NewebPay）整合（ycs77/laravel-newebpay�
 
 1. 開始撰寫程式碼前，先讀取上方索引中符合本次需求的規則檔案。
 2. 實作結帳或 API 呼叫時，金額一律傳入整數（`int`），依需求呼叫對應的 `with*()` 方法，並使用 `Ycs77\NewebPay\Enums\*` 提供的 Enum。
-3. 依所啟用的付款方式設定對應的 `ReturnURL`／`NotifyURL`，並將接收藍新 POST 回傳的端點排除 CSRF 驗證。
+3. 交易結果以 `NotifyURL` 處理、`ReturnURL` 用於顯示結果，並將接收藍新 POST 回傳的端點排除 CSRF 驗證。
 4. 若需要撰寫測試，可依流程採用對應方式驗證：
    - `submit()` 路由：確認回應包含藍新表單與加密欄位。
    - 後端 HTTP API：以 `NewebPay::fake()` 與 `NewebPay::assertSent()` 驗證。

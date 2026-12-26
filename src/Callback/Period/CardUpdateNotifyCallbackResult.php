@@ -15,7 +15,7 @@ class CardUpdateNotifyCallbackResult extends PeriodCallbackResult
      */
     public function result(Request $request): CardUpdateNotifyResult
     {
-        // NDNP-1.0.8 §4.3.4 未列出外層欄位，暫依每期通知接收加密的 Period。
+        // NDNP-1.0.9 §4.3.4 未列出外層欄位，暫依每期通知接收加密的 Period。
         $period = $this->decryptPeriod($request->post('Period'));
         $result = $period['Result'] ?? null;
 

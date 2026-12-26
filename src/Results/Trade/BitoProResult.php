@@ -5,7 +5,7 @@ namespace Ycs77\NewebPay\Results\Trade;
 use Ycs77\NewebPay\Enums\CryptoCurrency;
 use Ycs77\NewebPay\Results\Result;
 
-class BitoPayResult extends Result
+class BitoProResult extends Result
 {
     /**
      * 實際付款金額
