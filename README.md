@@ -63,13 +63,14 @@
 | --- | --- | --- |
 | 1.x | >=8.1 | >=9.x |
 | 2.x | >=8.1 | >=9.x |
+| 3.x | >=8.3 | >=13.x |
 
 ## AI 快速開始
 
 如果你使用 AI 開發工具，可以直接貼上以下提示詞讓 AI 協助完成安裝與專案整合引導：
 
 ```text
-請幫我在這個 Laravel 專案設定藍新金流套件 `ycs77/laravel-newebpay`（需要 PHP 8.1+ 與 Laravel 9+），先不要修改既有程式碼：
+請幫我在這個 Laravel 專案設定藍新金流套件 `ycs77/laravel-newebpay`（需要 PHP 8.3+ 與 Laravel 13+），先不要修改既有程式碼：
 
 1. 使用 Composer 安裝 `ycs77/laravel-newebpay`；若遇到相依衝突請先停下來詢問我，不要自行修改既有設定。
 2. 檢查專案是否已安裝 Laravel Boost（參考 https://laravel.com/docs/boost）：
@@ -1960,9 +1961,9 @@ Under the [MIT LICENSE](LICENSE)
 
 [ico-version]: https://img.shields.io/packagist/v/ycs77/laravel-newebpay?style=flat-square
 [ico-license]: https://img.shields.io/badge/license-MIT-brightgreen?style=flat-square
-[ico-github-action]: https://img.shields.io/github/actions/workflow/status/ycs77/laravel-newebpay/tests.yml?branch=2.x&label=tests&style=flat-square
+[ico-github-action]: https://img.shields.io/github/actions/workflow/status/ycs77/laravel-newebpay/tests.yml?branch=3.x&label=tests&style=flat-square
 [ico-downloads]: https://img.shields.io/packagist/dt/ycs77/laravel-newebpay?style=flat-square
 
 [link-packagist]: https://packagist.org/packages/ycs77/laravel-newebpay
-[link-github-action]: https://github.com/ycs77/laravel-newebpay/actions/workflows/tests.yml?query=branch%3A2.x
+[link-github-action]: https://github.com/ycs77/laravel-newebpay/actions/workflows/tests.yml?query=branch%3A3.x
 [link-downloads]: https://packagist.org/packages/ycs77/laravel-newebpay

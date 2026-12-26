@@ -58,7 +58,7 @@ body:
     attributes:
       label: Laravel NewebPay 版本
       description: 您使用的套件版本為何？請盡可能提供具體版本。
-      placeholder: 2.0.0
+      placeholder: 3.0.0
     validations:
       required: true
   - type: input
@@ -66,7 +66,7 @@ body:
     attributes:
       label: PHP 版本
       description: 您使用的 PHP 版本為何？請盡可能提供具體版本。
-      placeholder: 8.3.0
+      placeholder: 8.5.0
     validations:
       required: true
   - type: dropdown
