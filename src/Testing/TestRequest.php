@@ -4,12 +4,12 @@ namespace Ycs77\NewebPay\Testing;
 
 use Ycs77\NewebPay\Options\Options;
 
-final class TestRequest
+final readonly class TestRequest
 {
     public function __construct(
-        private readonly string $resource,
-        private readonly ?string $action,
-        private readonly Options $options
+        private string $resource,
+        private ?string $action,
+        private Options $options
     ) {}
 
     public function resource(): string

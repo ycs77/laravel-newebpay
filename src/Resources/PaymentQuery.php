@@ -10,12 +10,12 @@ use Ycs77\NewebPay\Factory;
 /**
  * @mixin \Ycs77\NewebPay\Builders\Trade\QueryBuilder
  */
-final class PaymentQuery
+final readonly class PaymentQuery
 {
     public function __construct(
-        private readonly Factory $factory,
-        private readonly Crypto $crypto,
-        private readonly HttpTransporter $httpTransporter
+        private Factory $factory,
+        private Crypto $crypto,
+        private HttpTransporter $httpTransporter
     ) {
         //
     }

@@ -9,12 +9,12 @@ use Ycs77\NewebPay\Contracts\HttpTransporter;
 use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Factory;
 
-final class CreditCard
+final readonly class CreditCard
 {
     public function __construct(
-        private readonly Factory $factory,
-        private readonly Crypto $crypto,
-        private readonly HttpTransporter $httpTransporter
+        private Factory $factory,
+        private Crypto $crypto,
+        private HttpTransporter $httpTransporter
     ) {
         //
     }

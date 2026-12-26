@@ -8,11 +8,11 @@ use Ycs77\NewebPay\Crypto\Crypto;
 use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Results\Trade\CustomerResult;
 
-final class Customer
+final readonly class Customer
 {
     public function __construct(
-        private readonly Factory $factory,
-        private readonly Crypto $crypto
+        private Factory $factory,
+        private Crypto $crypto
     ) {
         //
     }

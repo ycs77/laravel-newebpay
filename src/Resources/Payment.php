@@ -13,15 +13,15 @@ use Ycs77\NewebPay\Url\WithSessionIdKey;
 /**
  * @mixin \Ycs77\NewebPay\Builders\Trade\MPGBuilder
  */
-final class Payment
+final readonly class Payment
 {
     public function __construct(
-        private readonly Factory $factory,
-        private readonly Crypto $crypto,
-        private readonly HttpTransporter $httpTransporter,
-        private readonly FormRedirectTransporter $formRedirectTransporter,
-        private readonly WithSessionIdKey $withSessionIdKey,
-        private readonly PrependAppUrl $prependAppUrl
+        private Factory $factory,
+        private Crypto $crypto,
+        private HttpTransporter $httpTransporter,
+        private FormRedirectTransporter $formRedirectTransporter,
+        private WithSessionIdKey $withSessionIdKey,
+        private PrependAppUrl $prependAppUrl
     ) {
         //
     }

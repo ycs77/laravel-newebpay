@@ -13,15 +13,15 @@ use Ycs77\NewebPay\Factory;
 use Ycs77\NewebPay\Url\PrependAppUrl;
 use Ycs77\NewebPay\Url\WithSessionIdKey;
 
-final class Period
+final readonly class Period
 {
     public function __construct(
-        private readonly Factory $factory,
-        private readonly Crypto $crypto,
-        private readonly HttpTransporter $httpTransporter,
-        private readonly FormRedirectTransporter $formRedirectTransporter,
-        private readonly WithSessionIdKey $withSessionIdKey,
-        private readonly PrependAppUrl $prependAppUrl
+        private Factory $factory,
+        private Crypto $crypto,
+        private HttpTransporter $httpTransporter,
+        private FormRedirectTransporter $formRedirectTransporter,
+        private WithSessionIdKey $withSessionIdKey,
+        private PrependAppUrl $prependAppUrl
     ) {
         //
     }
