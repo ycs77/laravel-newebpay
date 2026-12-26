@@ -30,24 +30,18 @@ NEWEBPAY_MERCHANT_HASH_IV=...
 
 ## 排除 CSRF 驗證
 
-藍新 POST 回傳不會攜帶 Laravel CSRF token，接收藍新回傳的 POST 端點（callback／notify／customer 等）須排除 CSRF（建立付款的表單路由如 `/pay` 維持正常 CSRF 保護）。請依專案的 Laravel 版本與既有 Middleware 寫法設定：
-
-| Laravel 版本 | 設定位置與方式 |
-| --- | --- |
-| 9、10 | `app/Http/Middleware/VerifyCsrfToken.php` 的 `$except` 屬性 |
-| 11、12 | `bootstrap/app.php` 的 `$middleware->validateCsrfTokens(except: [...])` |
-| 13 | `bootstrap/app.php` 的 `$middleware->preventRequestForgery(except: [...])` |
-
-需排除的常見回傳路徑範例：
+藍新 POST 回傳不會攜帶 Laravel CSRF token，接收藍新回傳的 POST 端點（callback／notify／customer 等）須排除 CSRF（建立付款的表單路由如 `/pay` 維持正常 CSRF 保護）。在 `bootstrap/app.php` 設定，只列出專案實際使用的回傳路徑：
 
 ```php
-[
-    '/pay/callback',
-    '/pay/notify',
-    '/pay/customer',
-    '/pay/period/callback',
-    '/pay/period/notify',
-]
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware->preventRequestForgery(except: [
+        '/pay/callback',
+        '/pay/notify',
+        '/pay/customer',
+        '/pay/period/callback',
+        '/pay/period/notify',
+    ]);
+})
 ```
 
 ## 測試環境信用卡號（`NEWEBPAY_ENV=test`）

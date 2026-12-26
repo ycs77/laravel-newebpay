@@ -12,7 +12,7 @@ class RefundResult extends BaseResult
     use Concerns\HasTradeNo;
     use Concerns\HasUid;
 
-    public const SUCCESS_STATUS = '1000';
+    public const string SUCCESS_STATUS = '1000';
 
     /**
      * 請求是否成功
