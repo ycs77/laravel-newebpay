@@ -43,6 +43,9 @@
   - `hasLgs()` -> `lgs()`
   - `hasDigitalWallet()` -> `digitalWallet()`：涵蓋 `LINEPAY`、`ESUNWALLET`、`TAIWANPAY`、`TWQR`、`EZPALIPAY`、`EZPWECHAT`。`backBalance()` 回傳 `?int`（LINE Pay 不支援，回傳 `null`）；`paymentMethod()` 已將藍新查詢回傳的 `EZALIPAY`／`EZWECHAT` 映射為 `PaymentType::EZPALIPAY`／`EZPWECHAT`。
   - `hasBNPL()` -> `BNPL()`：請退款狀態使用 `BNPLCaptureStatus` 與 `BNPLRefundStatus`。
+    - `inst()`（`PaymentResult` 與 `QueryResult` 皆同）：AFTEE 一般支付（預設 `AfteeInst::NONE`）或 OPPAY 消費者負擔手續費（預設 `OppayFeePayer::CONSUMER`）時固定回傳 `0`（即使消費者在 OPPAY 選了分期）；僅 AFTEE 啟用分期或 OPPAY 設為 `OppayFeePayer::MERCHANT` 時回傳實際期數（一次付清為 `0`）。
+    - `BNPL\RefundResult::refundType()` 在請款前取消與請款後退完餘額時都可能回傳 `BNPLRefundType::CANCEL`，改以 `QueryResult` 區分：請款前取消為 `TradeStatus::CANCELED` 搭配 `BNPLCaptureStatus::NOT_CAPTURED`；請款後退款仍為 `TradeStatus::PAID` 搭配 `BNPLCaptureStatus::COMPLETED`。
+    - 部分退款完成時 `backStatus()` 即為 `BNPLRefundStatus::COMPLETED`，確認是否已全額退完時同時檢查 `backBalance() === 0`。
 - 定期定額 Result（日期與時間 getter 皆回傳 `Carbon` / `?Carbon`）：
   - `periodNotify()` 先用 `instanceof CreateResult` 區分建立委託與每期授權。建立結果也可能從 `ReturnURL` 收到，避免重複處理。每期通知先判斷 `isFail()`，失敗時讀 `status()` 和 `message()`，不要假設有授權碼。
   - `Period\CreateResult`：不授權模式（模式 3）建立時不會回傳刷卡欄位，`authTime()`、`tradeNo()`、`cardNo()`、`authCode()`、`respondCode()`、`authBank()`、`paymentMethod()` 皆為可空。

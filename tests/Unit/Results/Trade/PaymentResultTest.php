@@ -301,3 +301,22 @@ test('PaymentResult → 解析 AFTEE 先享後付付款', function () {
         ->and($bnpl->inst())->toBe(3)
         ->and($bnpl->payAmt())->toBe(3000);
 });
+
+test('PaymentResult → 解析 OPPAY 消費者負擔手續費的付款回傳與通知', function (array $fields) {
+    $result = makePaymentResult('付款成功', [
+        'PaymentType' => 'OPPAY',
+        'Amt' => 1050,
+        'PayAmt' => 1050,
+        'Inst' => 0,
+        'TradeStatus' => 1,
+        ...$fields,
+    ]);
+
+    expect($result->paymentType())->toBe(PaymentType::OPPAY)
+        ->and($result->hasBNPL())->toBeTrue()
+        ->and($result->BNPL()->inst())->toBe(0)
+        ->and($result->BNPL()->payAmt())->toBe(1050);
+})->with([
+    'ReturnURL' => [['InstFirst' => 0, 'InstEach' => 0]],
+    'NotifyURL 不含分期金額' => [[]],
+]);

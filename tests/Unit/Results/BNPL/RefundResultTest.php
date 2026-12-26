@@ -35,14 +35,14 @@ test('BNPL RefundResult → 解析退款成功結果', function () {
         ->and($result->refundType()->label())->toBe('退款');
 });
 
-test('BNPL RefundResult → 解析取消交易結果', function () {
+test('BNPL RefundResult → 保留藍新回傳的 cancel 類型與金額', function (string $amount, int $expectedAmount) {
     $data = [
         'Status' => 'SUCCESS',
         'Message' => '成功',
         'EncryptData' => [
             'MerchantOrderNo' => 'Order001',
             'TradeNo' => '26031917135714673',
-            'RefundAmount' => '1050',
+            'RefundAmount' => $amount,
             'RefundDate' => '2026-04-20 16:51:16',
             'RefundType' => 'cancel',
         ],
@@ -53,7 +53,10 @@ test('BNPL RefundResult → 解析取消交易結果', function () {
 
     $result = new RefundResult($data);
 
-    expect($result->amount())->toBe(1050)
+    expect($result->amount())->toBe($expectedAmount)
         ->and($result->refundType())->toBe(BNPLRefundType::CANCEL)
         ->and($result->refundType()->label())->toBe('取消交易');
-});
+})->with([
+    '整筆取消或全額退款' => ['1050', 1050],
+    '退完剩餘金額' => ['650', 650],
+]);

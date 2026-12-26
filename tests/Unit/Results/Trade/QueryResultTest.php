@@ -330,6 +330,44 @@ test('QueryResult → 解析大哥付你分期查詢', function () {
         ->and($bnpl->paymentMethod()->label())->toBe('大哥付你分期');
 });
 
+test('QueryResult → 區分 BNPL 請款前取消、部分退款與全額退款', function (
+    PaymentType $paymentType,
+    array $fields,
+    TradeStatus $tradeStatus,
+    BNPLCaptureStatus $closeStatus,
+    BNPLRefundStatus $backStatus,
+    int $balance,
+) {
+    $result = makeQueryResult([
+        'PaymentType' => $paymentType->value,
+        'PaymentMethod' => $paymentType->value,
+        'Amt' => 1050,
+        'Inst' => 0,
+        ...$fields,
+    ]);
+
+    $bnpl = $result->BNPL();
+
+    expect($result->tradeStatus())->toBe($tradeStatus)
+        ->and($bnpl->closeStatus())->toBe($closeStatus)
+        ->and($bnpl->backStatus())->toBe($backStatus)
+        ->and($bnpl->backBalance())->toBe($balance)
+        ->and($bnpl->inst())->toBe(0);
+})->with([PaymentType::AFTEE, PaymentType::OPPAY])->with([
+    '請款前取消' => [
+        ['TradeStatus' => '3', 'CloseStatus' => '0', 'BackStatus' => 0, 'BackBalance' => 0],
+        TradeStatus::CANCELED, BNPLCaptureStatus::NOT_CAPTURED, BNPLRefundStatus::NOT_REFUNDED, 0,
+    ],
+    '退回 400 元' => [
+        ['TradeStatus' => '1', 'CloseStatus' => '2', 'BackStatus' => '3', 'BackBalance' => '650'],
+        TradeStatus::PAID, BNPLCaptureStatus::COMPLETED, BNPLRefundStatus::COMPLETED, 650,
+    ],
+    '退完剩餘金額' => [
+        ['TradeStatus' => '1', 'CloseStatus' => '2', 'BackStatus' => '3', 'BackBalance' => '0'],
+        TradeStatus::PAID, BNPLCaptureStatus::COMPLETED, BNPLRefundStatus::COMPLETED, 0,
+    ],
+]);
+
 test('QueryResult → 判斷信用卡付款詳細資訊', function () {
     $result = makeQueryResult(['PaymentType' => PaymentType::CREDIT->value]);
 

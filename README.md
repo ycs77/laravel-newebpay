@@ -931,6 +931,9 @@ if ($result->hasBNPL()) {
 }
 ```
 
+> [!NOTE]
+> 使用 AFTEE 一般支付（未設定 `inst`），或 OPPAY 預設的消費者負擔手續費時，付款回傳與交易查詢的 `inst()` 都會固定回傳 `0`，即使消費者在 OPPAY 選了分期也一樣。只有 AFTEE 啟用分期，或 OPPAY 設為商店負擔手續費（`OppayFeePayer::MERCHANT`）時，才會回傳實際期數（一次付清為 `0`）。
+
 ### ATM/超商取號
 
 預設會直接導向到藍新金流的取號頁面，沒有特別需求不需要自己做。但如果要自訂取號頁面的話，也是可以自己客製調整：
@@ -1136,7 +1139,7 @@ if ($result->hasBNPL()) {
     $bnpl->closeStatus()             // 請款狀態：BNPLCaptureStatus::NOT_CAPTURED
     $bnpl->backBalance()             // 可退款餘額：120
     $bnpl->backStatus()              // 退款狀態：BNPLRefundStatus::NOT_REFUNDED
-    $bnpl->inst()                    // 分期期別：0（一次付清）
+    $bnpl->inst()                    // 分期期別：0（AFTEE 一般支付或 OPPAY 消費者負擔手續費時固定為 0）
     $bnpl->paymentMethod()           // 交易類別：PaymentType::AFTEE
     $bnpl->paymentMethod()->label()  // 交易類別中文名稱：'AFTEE 先享後付'
 }
@@ -1310,6 +1313,19 @@ $result->amount();     // 取消交易／退款金額：1050
 $result->refundDate(); // 取消交易／退款日期
 $result->refundType(); // 取消交易／退款類型（BNPLRefundType）
 ```
+
+> [!NOTE]
+> 請款後整筆退款，或把剩餘金額一次退完時，藍新的 `refundType()` 也可能回傳 `BNPLRefundType::CANCEL`。建議透過[交易查詢](#查詢交易詳情)確認最終狀態與剩餘可退金額。
+
+以 1,050 元的訂單為例，交易查詢的 `tradeStatus()` 與 `$result->BNPL()` 各欄位對照如下：
+
+| 情境 | `tradeStatus()` | `closeStatus()` | `backStatus()` | `backBalance()` |
+| --- | --- | --- | --- | --- |
+| 請款前取消 | `CANCELED` | `NOT_CAPTURED` | `NOT_REFUNDED` | `0` |
+| 請款後退 400 元 | `PAID` | `COMPLETED` | `COMPLETED` | `650` |
+| 請款後退完餘額 | `PAID` | `COMPLETED` | `COMPLETED` | `0` |
+
+部分退款完成後，`backStatus()` 就會是 `COMPLETED`；要確認是否已全額退完，還須檢查 `backBalance()` 是否為 `0`。
 
 ## 信用卡定期定額委託
 

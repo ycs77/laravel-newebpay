@@ -58,7 +58,7 @@ Route::post('/pay', function () {
   - 啟用 AFTEE 或 OPPAY 時必填訂單細項。
   - 各品項 `amount`（可正可負）加總須等於 `withAmount()`，同一訂單內 `orderNo` 不可重複；仍須呼叫 `withAmount()` 與 `withItemDescription()`。
   - LINE Pay 加贈點數活動：提供 `linePayActiveCode`，並於 `linePayActiveAmount`（定率銷售金額）或 `linePayActiveQuantity`（定額組合數量）中恰設一個大於 `0`。
-- `withAftee(bool $enabled = true, AfteeInst|array $inst = AfteeInst::NONE, int|DateTimeInterface|null $expireTime = null)`：`NONE` 和 `ALL` 只能單獨使用。`expireTime` 支援分鐘數或 `DateTimeInterface`（有效範圍 1～24 小時），請使用此參數而非 `withExpireTime()`。
+- `withAftee(bool $enabled = true, AfteeInst|array $inst = AfteeInst::NONE, int|DateTimeInterface|null $expireTime = null)`：分期功能為申請制，商店僅開通一般支付時維持預設 `AfteeInst::NONE`；`NONE` 與 `ALL` 不可與其他期別混用。`expireTime` 支援分鐘數或 `DateTimeInterface`（有效範圍 1～24 小時），請使用此參數而非 `withExpireTime()`。
 - `withOppay(bool $enabled = true, OppayFeePayer $feePayer = OppayFeePayer::CONSUMER)`：指定消費者或商店負擔手續費。
 - `withBNPLCapture(BNPLCaptureMode $mode)`：AFTEE 與 OPPAY 共用的請款模式（`DEFAULT`、`AUTO`、`MANUAL`）。
 
@@ -81,7 +81,7 @@ Route::post('/pay', function () {
 | 信用卡退款／取消退款 | `NewebPay::creditCard()->refund()->withOrder($no)\|withTrade($tradeNo)->withAmount($amt)[->reverse()]->send()` | 加上 `->reverse()` 為取消退款 |
 | 電子錢包退款 | `NewebPay::eWallet()->refund()->with<Wallet>()->withOrder($no)->withAmount($amt)->send()` | 僅用商店訂單編號，發動後無法取消（見下方 6 種錢包） |
 | BNPL 請款 | `NewebPay::bnpl()->capture()->withAftee()\|withOppay()->withOrder($no)->withAmount($amt)->send()` | 限整筆請款，僅用商店訂單編號 |
-| BNPL 取消交易／退款 | `NewebPay::bnpl()->refund()->withAftee()\|withOppay()->withOrder($no)->withAmount($amt)->withReason($reason)->send()` | 原因必填，最多 100 字。以 `$result->refundType()` 區分 `CANCEL` 或 `REFUND` |
+| BNPL 取消交易／退款 | `NewebPay::bnpl()->refund()->withAftee()\|withOppay()->withOrder($no)->withAmount($amt)->withReason($reason)->send()` | 原因必填，最多 100 字。實際取消／退款狀態與可退餘額依[交易查詢結果](results-and-callbacks.md)判讀 |
 
 ### 電子錢包退款付款方式
 
