@@ -1,61 +1,58 @@
 <?php
 
-// Architecture testing is available in PestPHP v2.0+
-if (function_exists('arch')) {
-    arch('main')
-        ->expect('Ycs77\NewebPay')
-        ->not->toUse(['die', 'dd', 'dump'])
-        ->ignoring('Ycs77\NewebPay\Builders\Concerns\Dumpable');
+arch('main')
+    ->expect('Ycs77\NewebPay')
+    ->not->toUse(['die', 'dd', 'dump'])
+    ->ignoring('Ycs77\NewebPay\Builders\Concerns\Dumpable');
 
-    arch('attributes')
-        ->expect('Ycs77\NewebPay\Attributes')
-        ->toUseNothing();
+arch('attributes')
+    ->expect('Ycs77\NewebPay\Attributes')
+    ->toUseNothing();
 
-    $buildersIgnored = [
-        'Ycs77\NewebPay\Builders\Builder',
-        'Ycs77\NewebPay\Builders\Concerns',
-    ];
+$buildersIgnored = [
+    'Ycs77\NewebPay\Builders\Builder',
+    'Ycs77\NewebPay\Builders\Concerns',
+];
 
-    // 注意：`ignoring()` 方法目前只會對上一行定義的期望有效
-    // 因此需要對每個期望都呼叫一次 `ignoring()` 方法
-    arch('builders')
-        ->expect('Ycs77\NewebPay\Builders')
-        ->toBeFinal()
-        ->ignoring([
-            ...$buildersIgnored,
-            'Ycs77\NewebPay\Builders\Trade\QueryBuilder',
-        ])
-        ->toHaveAttribute('Ycs77\NewebPay\Attributes\Resource')
-        ->ignoring([
-            ...$buildersIgnored,
-            'Ycs77\NewebPay\Builders\Trade\MPGBuilder',
-            'Ycs77\NewebPay\Builders\Period\CreateBuilder',
-        ]);
+// 注意：`ignoring()` 方法目前只會對上一行定義的期望有效
+// 因此需要對每個期望都呼叫一次 `ignoring()` 方法
+arch('builders')
+    ->expect('Ycs77\NewebPay\Builders')
+    ->toBeFinal()
+    ->ignoring([
+        ...$buildersIgnored,
+        'Ycs77\NewebPay\Builders\Trade\QueryBuilder',
+    ])
+    ->toHaveAttribute('Ycs77\NewebPay\Attributes\Resource')
+    ->ignoring([
+        ...$buildersIgnored,
+        'Ycs77\NewebPay\Builders\Trade\MPGBuilder',
+        'Ycs77\NewebPay\Builders\Period\CreateBuilder',
+    ]);
 
-    arch('contracts')
-        ->expect('Ycs77\NewebPay\Contracts')
-        ->toBeInterfaces();
+arch('contracts')
+    ->expect('Ycs77\NewebPay\Contracts')
+    ->toBeInterfaces();
 
-    arch('enums')
-        ->expect('Ycs77\NewebPay\Enums')
-        ->toBeEnums();
+arch('enums')
+    ->expect('Ycs77\NewebPay\Enums')
+    ->toBeEnums();
 
-    arch('exceptions')
-        ->expect('Ycs77\NewebPay\Exceptions')
-        ->toUseNothing();
+arch('exceptions')
+    ->expect('Ycs77\NewebPay\Exceptions')
+    ->toUseNothing();
 
-    arch('facades')
-        ->expect('Ycs77\NewebPay\Facades')
-        ->toOnlyUse([
-            'Illuminate\Support\Facades\Facade',
-        ]);
+arch('facades')
+    ->expect('Ycs77\NewebPay\Facades')
+    ->toOnlyUse([
+        'Illuminate\Support\Facades\Facade',
+    ]);
 
-    arch('options')
-        ->expect('Ycs77\NewebPay\Options')
-        ->toBeFinal()
-        ->ignoring('Ycs77\NewebPay\Options\Options');
+arch('options')
+    ->expect('Ycs77\NewebPay\Options')
+    ->toBeFinal()
+    ->ignoring('Ycs77\NewebPay\Options\Options');
 
-    arch('resources')
-        ->expect('Ycs77\NewebPay\Resources')
-        ->toBeFinal();
-}
+arch('resources')
+    ->expect('Ycs77\NewebPay\Resources')
+    ->toBeFinal();

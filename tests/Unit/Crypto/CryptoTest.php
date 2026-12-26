@@ -43,17 +43,13 @@ test('Crypto → 解密支援藍新 1～32 bytes AES 填充', function () {
     }
 });
 
-test('Crypto → 拒絕無效密文與異常填充', function (string $value, bool $encrypt) {
-    $encrypted = $encrypt
-        ? encryptRawForCryptoTest($value, $this->hashKey, $this->hashIV)
-        : $value;
-
+test('Crypto → 拒絕無效密文與異常填充', function (string $encrypted) {
     $this->crypto->decryptByAES($encrypted);
 })->with([
-    '空字串' => ['', false],
-    '非十六進位或奇數長度' => ['abc', false],
-    '填充長度為 0' => ['{"Status":"OK"}'.chr(0), true],
-    '填充長度超過 32 bytes' => ['{"Status":"OK"}'.str_repeat(chr(33), 33), true],
-    '填充位元組不一致' => ['{"Status":"O"}'.chr(1).chr(2), true],
-    '解密內容非 JSON 陣列' => ['"ok"'.str_repeat(chr(12), 12), true],
+    '空字串' => '',
+    '非十六進位或奇數長度' => 'abc',
+    '填充長度為 0' => fn () => encryptRawForCryptoTest('{"Status":"OK"}'.chr(0), $this->hashKey, $this->hashIV),
+    '填充長度超過 32 bytes' => fn () => encryptRawForCryptoTest('{"Status":"OK"}'.str_repeat(chr(33), 33), $this->hashKey, $this->hashIV),
+    '填充位元組不一致' => fn () => encryptRawForCryptoTest('{"Status":"O"}'.chr(1).chr(2), $this->hashKey, $this->hashIV),
+    '解密內容非 JSON 陣列' => fn () => encryptRawForCryptoTest('"ok"'.str_repeat(chr(12), 12), $this->hashKey, $this->hashIV),
 ])->throws(DecryptException::class);
