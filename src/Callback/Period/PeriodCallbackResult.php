@@ -31,13 +31,7 @@ abstract class PeriodCallbackResult
             }
         }
 
-        $encrypted = $request->input('Period');
-
-        if (! is_string($encrypted) || trim($encrypted) === '') {
-            throw new DecryptException('缺少或無效的 Period');
-        }
-
-        $period = $this->crypto->decryptByAES($encrypted);
+        $period = $this->decryptPeriod($request->input('Period'));
         $status = $period['Status'] ?? null;
 
         if (! is_string($status) || trim($status) === '' || ! is_string($period['Message'] ?? null)) {
@@ -63,6 +57,15 @@ abstract class PeriodCallbackResult
         }
 
         return $period;
+    }
+
+    protected function decryptPeriod(mixed $encrypted): array
+    {
+        if (! is_string($encrypted) || trim($encrypted) === '') {
+            throw new DecryptException('缺少或無效的 Period');
+        }
+
+        return $this->crypto->decryptByAES($encrypted);
     }
 
     protected function createResult(array $period): CreateResult

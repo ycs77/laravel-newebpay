@@ -56,3 +56,5 @@ MPG（`NewebPay::payment()->submit()`）與定期定額建立（`NewebPay::perio
 ## 3. 測試 Callback 與 Notify
 
 建立包含加密 `TradeInfo` 與合法 `TradeSha` 的 POST 請求（或在單元測試中 mock `Crypto::hashBySHA()` 與 `decryptByAES()`），傳入對應路由或解析方法驗證解析結果與應用程式處理邏輯。
+
+定期定額通知與 CAU 信用卡更新通知同樣屬於傳入請求，不走 `NewebPay::fake()`。測試 CAU 時可模擬 `Crypto::decryptByAES()` 回傳含 `Message`、`Result`（不含 `Status`）的資料，分別驗證續卡與停卡情境。

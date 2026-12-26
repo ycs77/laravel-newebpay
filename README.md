@@ -47,6 +47,7 @@
   - [授權期數](#授權期數)
   - [授權起始方式](#授權起始方式)
   - [接收委託結果](#接收委託結果)
+  - [信用卡更新通知（CAU）](#信用卡更新通知cau)
   - [修改委託狀態](#修改委託狀態)
   - [修改委託內容](#修改委託內容)
 - [錯誤處理](#錯誤處理)
@@ -1580,6 +1581,49 @@ Route::post('/pay/period/notify', function (Request $request) {
     ]);
 })
 ```
+
+### 信用卡更新通知（CAU）
+
+商店啟用 CAU（卡號更新服務）後，當持卡人卡片到期續卡或停卡時，藍新會通知申請 CAU 時登記的固定網址（這個網址不是 `withNotifyUrl()` 設定的每期授權通知網址）。
+
+> [!WARNING]
+> **尚未經藍新實測**：藍新手冊（NDNP-1.0.8）未完整定義 CAU 通知的傳輸與驗證規格。此方法目前依定期定額通知慣例推測，從 POST 表單的 `Period` 解密並核對商店代號，將 `scheduleDates` 視為逗號分隔的日期。在向藍新確認實際傳輸格式、來源驗證與回覆要求前，請勿直接據此異動正式環境的訂閱狀態。
+
+```php
+use Illuminate\Http\Request;
+use Ycs77\NewebPay\Enums\PeriodCardStatus;
+use Ycs77\NewebPay\Exceptions\DecryptException;
+use Ycs77\NewebPay\Facades\NewebPay;
+
+Route::post('/pay/period/card-update', function (Request $request) {
+    try {
+        $result = NewebPay::periodCardUpdateNotify($request);
+    } catch (DecryptException) {
+        return response()->noContent(400);
+    }
+
+    $result->message()              // 更新狀態訊息：'信用卡狀態更新'
+    $result->merchantID()           // 藍新金流商店代號：'TestMerchantID1234'
+    $result->orderNo()              // 商店訂單編號：'Order001'
+    $result->periodNo()             // 委託單號：'20200101000000001'
+    $result->alterType()            // 該委託目前狀態
+    $result->cardStatus()           // 卡片狀態：PeriodCardStatus::ACTIVE（未知狀態為 null）
+    $result->cardStatus()?->label() // 卡片狀態中文名稱：'持卡人續卡，可正常扣款'
+    $result->creditExpiredAt()      // 信用卡新到期日：Carbon|null（未變更時為 null）
+    $result->authAmount()           // 每期授權金額：1050
+    $result->remainingTimes()       // 尚未執行扣款的剩餘期數：2
+    $result->nextAuthDate()         // 下次授權日期：Carbon|null（停扣未提供時為 null）
+    $result->scheduleDates()        // 未執行授權排程日期陣列：['2027-01-15', '2027-02-15']
+
+    if ($result->cardStatus() === PeriodCardStatus::ACTIVE) {
+        // 續卡成功，更新效期與排程...
+    } else {
+        // CARD_NOT_ALLOWED（已停扣）或未知狀態，提醒持卡人重新綁卡...
+    }
+});
+```
+
+`cardStatus()` 僅在 `PeriodCardStatus::ACTIVE` 時代表可正常扣款；`PeriodCardStatus::CARD_NOT_ALLOWED` 或未知狀態（`null`）都不能視為續卡成功。原始排程字串可從 `$result->result()['scheduleDates']` 取得，並記得在 `bootstrap/app.php` 將此路徑排除 CSRF 檢查。
 
 ### 修改委託狀態
 

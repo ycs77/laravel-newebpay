@@ -96,6 +96,7 @@ Route::post('/pay', function () {
 ## 3. 信用卡定期定額委託（`NewebPay::period()`）
 
 - **建立委託**（透過 `submit()` 回傳自動送出 HTML 表單 `Response`）：設定 `withOrder()`、`withAmount()`、`withItemDescription()`、`withEmail()`、`withReturnUrl()`、`withNotifyUrl()`、擇一週期（`everyFewDays(2..999)`、`weekly(1..7)`、`monthly(1..31)`、`yearly($month, $day)`）、期數（`times(1..99)` 或已申請 CAU 服務時使用 `unlimitedTimes()` 送 `NE`），以及選用的授權起始方式（`startWithTenDollarAuth()`、`startWithImmediateAuth()` 或 `startWithoutAuth()`；`firstChargeAt($y, $m, $d)` 僅適用於 `everyFewDays()` 搭配 `startWithoutAuth()`）。語系僅支援繁中（預設省略）與 `LangType::EN`（全站預設 `LangType::JP` 時會略過並改用繁中，明確呼叫 `withLang(LangType::JP)` 則拋出 `InvalidArgumentException`）；定期定額不支援銀聯卡。
+- **CAU 續卡與停卡**：使用申請時登記的固定網址，不是 `withNotifyUrl()`。解析方式與實測限制見 `results-and-callbacks.md`。
 - **查詢委託單**（HTTP API）：`NewebPay::period()->query()->withOrder($no)->withPeriod($periodNo)->send()`。
 - **修改委託狀態**（HTTP API）：`NewebPay::period()->alterStatus()->withOrder($no)->withPeriod($periodNo)->terminate()|suspend()|resume()`；終止後不可再恢復。有指定首期授權日時，在授權日當天結束前僅能終止，隔日起才可暫停、啟用或修改內容。
 - **修改委託內容**（HTTP API，Version 1.2）：`NewebPay::period()->alter()->withOrder($no)->withPeriod($periodNo)` 僅設定欲異動的欄位後呼叫 `->send()`，支援 `withAmount($amt)`、週期、`times($n)`、`creditExpiredAt($year, $month)`（四位西元年與月份，須搭配修改後的總期數 `times()`）與 `withNotifyUrl($url)`。暫停或終止中的委託不可修改內容。

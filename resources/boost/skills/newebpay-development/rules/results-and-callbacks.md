@@ -10,6 +10,7 @@
 | MPG `CustomerURL`（ATM／超商取號） | `NewebPay::customer($request)` |
 | 定期定額 `ReturnURL` | `NewebPay::periodResult($request)` |
 | 定期定額 `NotifyURL`（建立委託或每期授權） | `NewebPay::periodNotify($request)` |
+| CAU 信用卡更新通知（尚未經藍新實測） | `NewebPay::periodCardUpdateNotify($request)` |
 
 ### ReturnURL 與 NotifyURL 觸發時機與建議用途
 
@@ -52,6 +53,7 @@
   - `Period\NotifyResult`：`orderNo()` 讀原始商店訂單編號（`MerchantOrderNo`），`periodOrderNo()` 讀每期自訂單號（`OrderNo`），`respondCode()` 讀銀行回應碼（`'00'` 代表成功）。授權失敗時可能只收到部分欄位，所有 `Result` 欄位的 getter 都可回傳 `null`。日期用 `?->`，金額及期數用 `=== null` 區分缺值與零。
   - `Period\QueryResult`（`period()->query()->send()`）：`isSuccess()` 僅代表**查詢 API 請求成功**，請以 `periodStatus()`（`PeriodQueryStatus` Enum：`PENDING`、`ACTIVE`、`FAILED`、`TERMINATED`、`EXPIRED`、`SUSPENDED`）判斷委託單狀態。
   - `Period\AlterResult`（`period()->alter()->send()`）：`periodAmount()`、`newNextAmount()` 與 `notifyUrl()` 將未修改的 `"-"` 轉為 `null`。`creditExpiredAt()` 可能仍是修改前的到期年月。
+  - `Period\CardUpdateNotifyResult`（`periodCardUpdateNotify($request)`，**尚未經藍新實測**）：由申請 CAU 時登記的固定網址接收，並非 `withNotifyUrl()`。目前依定期定額通知慣例推測從 POST `Period` 解密並核對商店代號、將 `scheduleDates` 視為逗號分隔日期；向藍新確認傳輸格式、來源驗證與回覆要求前，不可據此異動正式訂閱。此結果沒有 `isSuccess()`，僅 `cardStatus() === PeriodCardStatus::ACTIVE` 代表可正常扣款，`CARD_NOT_ALLOWED` 或未知狀態（`null`）皆不可當作續卡成功（中文名稱讀 `cardStatus()?->label()`）。`creditExpiredAt()` 與 `nextAuthDate()` 皆可為 `null`；`scheduleDates()` 回傳日期陣列，原始字串見 `result()['scheduleDates']`。
 
 ### Enum 取值規則
 

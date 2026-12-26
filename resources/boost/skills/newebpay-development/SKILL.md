@@ -21,6 +21,7 @@ description: Laravel 藍新金流（NewebPay）整合（ycs77/laravel-newebpay�
 | 建立信用卡定期定額委託 | `NewebPay::period()->create()->…->submit()` | 自動送出的 HTML 表單 `Response` |
 | 解析建立委託結果 | `NewebPay::periodResult($request)` | `CreateResult` |
 | 解析定期定額幕後通知 | `NewebPay::periodNotify($request)` | `CreateResult` 或 `NotifyResult` |
+| 解析 CAU 信用卡更新通知（尚未經藍新實測） | `NewebPay::periodCardUpdateNotify($request)` | `CardUpdateNotifyResult` |
 | 查詢定期定額委託 | `NewebPay::period()->query()->withOrder($no)->withPeriod($periodNo)->send()` | `Period\QueryResult` |
 | 修改定期定額狀態／內容 | `NewebPay::period()->alterStatus()->terminate()\|suspend()\|resume()` 或 `->alter()->…->send()` | `AlterStatusResult` / `AlterResult` |
 

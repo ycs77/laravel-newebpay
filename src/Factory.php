@@ -5,6 +5,7 @@ namespace Ycs77\NewebPay;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Assert as PHPUnit;
 use RuntimeException;
+use Ycs77\NewebPay\Callback\Period\CardUpdateNotifyCallbackResult;
 use Ycs77\NewebPay\Callback\Period\CreateCallbackResult;
 use Ycs77\NewebPay\Callback\Period\NotifyCallbackResult;
 use Ycs77\NewebPay\Contracts\FormRedirectTransporter;
@@ -19,6 +20,7 @@ use Ycs77\NewebPay\Resources\Payment;
 use Ycs77\NewebPay\Resources\PaymentQuery;
 use Ycs77\NewebPay\Resources\PaymentResult;
 use Ycs77\NewebPay\Resources\Period;
+use Ycs77\NewebPay\Results\Period\CardUpdateNotifyResult;
 use Ycs77\NewebPay\Results\Period\CreateResult;
 use Ycs77\NewebPay\Results\Period\NotifyResult;
 use Ycs77\NewebPay\Results\Result;
@@ -177,6 +179,18 @@ class Factory
     public function periodNotify(Request $request): CreateResult|NotifyResult
     {
         return (new NotifyCallbackResult(
+            $this->crypto, $this->config
+        ))->result($request);
+    }
+
+    /**
+     * 解析 CAU 信用卡更新通知（傳輸格式尚待藍新確認）。
+     *
+     * @throws \Ycs77\NewebPay\Exceptions\DecryptException
+     */
+    public function periodCardUpdateNotify(Request $request): CardUpdateNotifyResult
+    {
+        return (new CardUpdateNotifyCallbackResult(
             $this->crypto, $this->config
         ))->result($request);
     }
